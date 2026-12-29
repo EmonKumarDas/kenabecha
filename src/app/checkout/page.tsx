@@ -23,6 +23,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import TechImage from "@/components/TechImage";
+import OrderInvoice, { InvoiceItem } from "@/components/OrderInvoice";
 
 const BANGLADESH_DISTRICTS = [
   "Dhaka (Inside City - ৳60 Delivery)",
@@ -66,7 +67,16 @@ export default function CheckoutPage() {
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderReference: string;
     totalAmount: number;
+    subtotal: number;
     shippingFee: number;
+    discountAmount: number;
+    createdAt: string;
+    customerName: string;
+    customerPhone: string;
+    customerAddress: string;
+    district: string;
+    paymentMethod: string;
+    items: InvoiceItem[];
   } | null>(null);
 
   // Auto-fill checkout fields from logged-in user's Firestore profile
@@ -206,7 +216,22 @@ export default function CheckoutPage() {
       setConfirmedOrder({
         orderReference,
         totalAmount: estimatedTotal,
+        subtotal,
         shippingFee,
+        discountAmount: couponDiscount,
+        createdAt: new Date().toISOString(),
+        customerName: fullName.trim(),
+        customerPhone: phone.trim(),
+        customerAddress: address.trim(),
+        district,
+        paymentMethod,
+        items: cart.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+          sku: item.sku,
+          warranty: "Official",
+        })),
       });
 
       clearCart();
@@ -224,8 +249,8 @@ export default function CheckoutPage() {
         <Header />
         <CartDrawer />
 
-        <main className="flex-1 max-w-2xl mx-auto px-4 py-14 w-full">
-          <div className="bg-white rounded-3xl p-8 sm:p-10 border border-stone-200 shadow-xl text-center space-y-6">
+        <main className="flex-1 max-w-4xl mx-auto px-4 py-10 w-full space-y-8">
+          <div className="bg-white rounded-3xl p-8 sm:p-10 border border-stone-200 shadow-xl text-center space-y-6 print:hidden">
             <div className="w-18 h-18 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-10 h-10" />
             </div>
@@ -287,6 +312,22 @@ export default function CheckoutPage() {
               </Link>
             </div>
           </div>
+
+          <OrderInvoice
+            orderReference={confirmedOrder.orderReference}
+            createdAt={confirmedOrder.createdAt}
+            customerName={confirmedOrder.customerName}
+            customerPhone={confirmedOrder.customerPhone}
+            customerAddress={confirmedOrder.customerAddress}
+            district={confirmedOrder.district}
+            paymentMethod={confirmedOrder.paymentMethod}
+            paymentStatus="Pending"
+            subtotal={confirmedOrder.subtotal}
+            shippingFee={confirmedOrder.shippingFee}
+            discountAmount={confirmedOrder.discountAmount}
+            totalAmount={confirmedOrder.totalAmount}
+            items={confirmedOrder.items}
+          />
         </main>
 
         <Footer />

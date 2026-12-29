@@ -66,8 +66,8 @@ const trustHighlights = [
 export default function Footer() {
   const [siteInfo, setSiteInfo] = React.useState({
     contact_address: "Multiplan Center, New Elephant Road, Dhaka-1205, Bangladesh",
-    contact_phone: "09678-002003",
-    contact_email: "support@kenabecha.com",
+    contact_phone: "01577742782, +966539110196, 01834990022",
+    contact_email: "kenabechactg@gmail.com",
     business_hours: "Everyday: 10:00 AM – 9:00 PM",
     footer_tagline:
       "Bangladesh's trusted online destination for authentic laptops, desktops, PC components, monitors, smartphones, and electronics — featuring the complete Star Tech catalog.",

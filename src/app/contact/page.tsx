@@ -101,11 +101,14 @@ export default function ContactPage() {
                     <div>
                       <p className="font-bold text-stone-900">Sales & Support Hotline</p>
                       <a
-                        href="tel:+8809678002003"
-                        className="text-xs text-stone-700 font-mono font-bold hover:text-[#9a4615]"
+                        href="tel:+8801577742782"
+                        className="text-xs text-stone-700 font-mono font-bold hover:text-[#9a4615] block"
                       >
-                        09678-002003
+                        01577742782
                       </a>
+                      <p className="text-[11px] text-stone-500 font-mono mt-0.5">
+                        +966539110196 • 01834990022
+                      </p>
                     </div>
                   </div>
 
@@ -116,10 +119,10 @@ export default function ContactPage() {
                     <div>
                       <p className="font-bold text-stone-900">Email Desk</p>
                       <a
-                        href="mailto:support@kenabecha.com"
+                        href="mailto:kenabechactg@gmail.com"
                         className="text-xs text-stone-700 hover:text-[#9a4615]"
                       >
-                        support@kenabecha.com
+                        kenabechactg@gmail.com
                       </a>
                     </div>
                   </div>

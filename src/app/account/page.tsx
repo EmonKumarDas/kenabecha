@@ -21,6 +21,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import TechImage from "@/components/TechImage";
+import OrderInvoice from "@/components/OrderInvoice";
 
 const BANGLADESH_DISTRICTS = [
   "Dhaka (Inside City - ৳60 Delivery)",
@@ -44,7 +45,12 @@ interface UserOrderRecord {
   subtotal?: number;
   shippingFee?: number;
   paymentMethod?: string;
+  paymentStatus?: string;
   orderStatus?: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  district?: string;
   createdAt?: string;
   items: Array<{
     id: string;
@@ -69,6 +75,7 @@ export default function AccountPage() {
 
   const [orders, setOrders] = useState<UserOrderRecord[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile) {
@@ -374,6 +381,17 @@ export default function AccountPage() {
                               <span className="text-sm font-black text-[#9a4615]">
                                 {formatBDT(ord.totalAmount)}
                               </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setInvoiceOrderId(
+                                    invoiceOrderId === ord.id ? null : ord.id
+                                  )
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-[#114021] hover:bg-[#9a4615] text-white text-[11px] font-bold transition cursor-pointer"
+                              >
+                                {invoiceOrderId === ord.id ? "Hide Invoice" : "Invoice"}
+                              </button>
                             </div>
                           </div>
 
@@ -395,6 +413,38 @@ export default function AccountPage() {
                               </div>
                             ))}
                           </div>
+
+                          {invoiceOrderId === ord.id && (
+                            <div className="pt-4 border-t border-stone-200">
+                              <OrderInvoice
+                                orderReference={ord.orderReference}
+                                createdAt={ord.createdAt}
+                                customerName={
+                                  ord.customerName ||
+                                  profile?.displayName ||
+                                  user.displayName ||
+                                  "Customer"
+                                }
+                                customerPhone={
+                                  ord.customerPhone || profile?.phone || ""
+                                }
+                                customerAddress={
+                                  ord.customerAddress || profile?.address || ""
+                                }
+                                district={ord.district || profile?.district || ""}
+                                paymentMethod={ord.paymentMethod || "Cash on Delivery"}
+                                paymentStatus={ord.paymentStatus || "Pending"}
+                                subtotal={ord.subtotal}
+                                shippingFee={ord.shippingFee || 0}
+                                totalAmount={ord.totalAmount}
+                                items={(ord.items || []).map((it) => ({
+                                  name: it.name,
+                                  quantity: it.quantity,
+                                  price: it.price,
+                                }))}
+                              />
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

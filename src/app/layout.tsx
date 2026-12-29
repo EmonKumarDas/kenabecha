@@ -64,6 +64,8 @@ export default function RootLayout({
     name: "Kenabecha",
     url: SITE_URL,
     logo: `${SITE_URL}/images/brand-icon.png`,
+    email: "kenabechactg@gmail.com",
+    telephone: "+8801577742782",
     sameAs: ["https://facebook.com/kenabecha", "https://instagram.com/kenabecha"],
   };
 

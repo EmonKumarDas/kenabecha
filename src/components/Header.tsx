@@ -159,11 +159,11 @@ export default function Header() {
             </Link>
             <span className="text-emerald-800 hidden sm:inline">|</span>
             <a
-              href="tel:+8809678002003"
+              href="tel:+8801577742782"
               className="hidden sm:flex hover:text-amber-300 transition-colors items-center gap-1 font-semibold"
             >
               <PhoneCall className="w-3 h-3 text-[#f5820d]" />
-              <span>09678-002003</span>
+              <span>01577742782</span>
             </a>
             <span className="text-emerald-800 hidden md:inline">|</span>
             <Link

@@ -14,6 +14,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import TechImage from "@/components/TechImage";
+import OrderInvoice from "@/components/OrderInvoice";
 import { formatBDT } from "@/lib/format";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
@@ -33,6 +34,10 @@ interface OrderTrackingData {
   totalAmount: number;
   shippingFee: number;
   createdAt: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  district?: string;
   courierTracking: string | null;
   timeline: TrackingTimelineStep[];
   items: Array<{
@@ -54,6 +59,7 @@ function OrderTrackerContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trackingData, setTrackingData] = useState<OrderTrackingData | null>(null);
+  const [showInvoice, setShowInvoice] = useState(false);
 
   const fetchTracking = async (ref: string, ph: string) => {
     const cleanRef = ref.trim();
@@ -102,6 +108,10 @@ function OrderTrackerContent() {
         totalAmount: Number(data.totalAmount || 0),
         shippingFee: Number(data.shippingFee || 0),
         createdAt: data.createdAt || new Date().toISOString(),
+        customerName: data.customerName || "Customer",
+        customerPhone: data.customerPhone || cleanPhone,
+        customerAddress: data.customerAddress || "",
+        district: data.district || "",
         courierTracking: data.courierTracking || null,
         timeline: [
           { status: "Pending", title: "Order Placed", done: true },
@@ -309,6 +319,38 @@ function OrderTrackerContent() {
               ))}
             </div>
           </div>
+
+          <div className="pt-4 border-t border-stone-100 flex justify-end print:hidden">
+            <button
+              type="button"
+              onClick={() => setShowInvoice((prev) => !prev)}
+              className="px-4 py-2 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white text-xs font-bold transition cursor-pointer"
+            >
+              {showInvoice ? "Hide Invoice" : "View / Print Invoice"}
+            </button>
+          </div>
+
+          {showInvoice && (
+            <div className="pt-2">
+              <OrderInvoice
+                orderReference={trackingData.orderReference}
+                createdAt={trackingData.createdAt}
+                customerName={trackingData.customerName || "Customer"}
+                customerPhone={trackingData.customerPhone || phone}
+                customerAddress={trackingData.customerAddress}
+                district={trackingData.district}
+                paymentMethod={trackingData.paymentMethod}
+                paymentStatus={trackingData.paymentStatus}
+                shippingFee={trackingData.shippingFee}
+                totalAmount={trackingData.totalAmount}
+                items={trackingData.items.map((it) => ({
+                  name: it.name,
+                  quantity: it.quantity,
+                  price: it.price,
+                }))}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -321,11 +363,11 @@ function OrderTrackerContent() {
           </div>
         </div>
         <a
-          href="tel:+8809678002003"
+          href="tel:+8801577742782"
           className="px-4 py-2.5 bg-[#114021] hover:bg-[#9a4615] text-white rounded-xl font-bold flex items-center gap-1.5 transition shrink-0"
         >
           <Phone className="w-3.5 h-3.5" />
-          <span>09678-002003</span>
+          <span>01577742782</span>
         </a>
       </div>
     </div>

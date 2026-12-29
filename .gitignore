@@ -43,4 +43,4 @@ next-env.d.ts
 # local database & secrets
 kenabecha.db*
 .encryption_key
-Images/
+/Images/
