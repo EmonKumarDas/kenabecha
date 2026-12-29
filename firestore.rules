@@ -1,0 +1,263 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures
+    // for the Kenabecha e-commerce app (project: kenabecha-online):
+    //
+    // Collection: users/{userId}
+    // Document ID: Firebase Auth UID (must match request.auth.uid)
+    // Fields:
+    //   - displayName: string (optional, 0..100 chars)
+    //   - email: string (optional, valid email format or empty, <= 254 chars)
+    //   - photoURL: string (optional, http(s) URL or empty, <= 2048 chars)
+    //   - phone: string (optional, <= 30 chars)
+    //   - district: string (optional, <= 100 chars)
+    //   - address: string (optional, <= 500 chars)
+    //   - notes: string (optional, <= 1000 chars)
+    //   - cartItems: list (optional, <= 100 items)
+    //   - createdAt: timestamp or ISO-8601 string (optional, immutable once set)
+    //   - updatedAt: timestamp or ISO-8601 string (optional)
+    //
+    // Collection: users/{userId}/orders/{orderId}
+    // Document ID: Auto-generated or client-generated order ID
+    // Fields:
+    //   - orderReference: string (required, 1..64 chars)
+    //   - items: list (required, 1..100 items)
+    //   - subtotal: number (optional, >= 0)
+    //   - shippingFee: number (optional, >= 0)
+    //   - discountAmount: number (optional, >= 0)
+    //   - totalAmount: number (required, >= 0)
+    //   - paymentMethod: string (optional, <= 50 chars)
+    //   - orderStatus: string (optional, <= 50 chars)
+    //   - shippingInfo: map (optional, <= 20 keys)
+    //   - createdAt: timestamp or ISO-8601 string (optional)
+    //
+    // Collection: orders/{orderId}
+    // Document ID: Auto-generated or client-generated order ID
+    // Fields:
+    //   - userId: string (matching request.auth.uid) or null (guest checkout) (required)
+    //   - orderReference: string (required, 1..64 chars)
+    //   - items: list (required, 1..100 items)
+    //   - subtotal: number (optional, >= 0)
+    //   - shippingFee: number (optional, >= 0)
+    //   - discountAmount: number (optional, >= 0)
+    //   - totalAmount: number (required, >= 0)
+    //   - couponCode: string (optional, <= 50 chars)
+    //   - paymentMethod: string (optional, <= 50 chars)
+    //   - paymentStatus: string (optional, <= 50 chars)
+    //   - orderStatus: string (optional, <= 50 chars)
+    //   - shippingInfo: map (optional, <= 20 keys)
+    //   - createdAt: timestamp or ISO-8601 string (optional)
+    //   - updatedAt: timestamp or ISO-8601 string (optional)
+    //
+    // Collection: contact_messages/{msgId}
+    // Document ID: Auto-generated message ID
+    // Fields:
+    //   - name: string (required, 1..100 chars)
+    //   - email: string (required, valid email, 3..254 chars)
+    //   - phone: string (optional, <= 30 chars)
+    //   - subject: string (optional, <= 200 chars)
+    //   - message: string (required, 1..2000 chars)
+    //   - createdAt: timestamp or ISO-8601 string (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 2048 &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidTimestampOrDate(val) {
+      return val is timestamp || isValidDateString(val);
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNonNegativeNumber(data, field) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= 0);
+    }
+
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+        ('createdAt' in request.resource.data &&
+         request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields([
+          'displayName', 'email', 'photoURL', 'phone',
+          'district', 'address', 'notes', 'cartItems',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidOptionalString(data, 'displayName', 0, 100) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 254 && (data.email.size() == 0 || isValidEmail(data.email)))) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 2048 && (data.photoURL.size() == 0 || isValidUrl(data.photoURL)))) &&
+        isValidOptionalString(data, 'phone', 0, 30) &&
+        isValidOptionalString(data, 'district', 0, 100) &&
+        isValidOptionalString(data, 'address', 0, 500) &&
+        isValidOptionalString(data, 'notes', 0, 1000) &&
+        (!('cartItems' in data) || (data.cartItems is list && data.cartItems.size() <= 100)) &&
+        (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampOrDate(data.updatedAt));
+    }
+
+    function isValidUserOrder(data) {
+      return hasOnlyAllowedFields([
+          'orderReference', 'items', 'subtotal', 'shippingFee',
+          'discountAmount', 'totalAmount', 'paymentMethod',
+          'orderStatus', 'shippingInfo', 'createdAt'
+        ]) &&
+        hasRequiredFields(['orderReference', 'items', 'totalAmount']) &&
+        data.orderReference is string &&
+        data.orderReference.size() >= 1 &&
+        data.orderReference.size() <= 64 &&
+        data.items is list &&
+        data.items.size() >= 1 &&
+        data.items.size() <= 100 &&
+        data.totalAmount is number &&
+        data.totalAmount >= 0 &&
+        isValidOptionalNonNegativeNumber(data, 'subtotal') &&
+        isValidOptionalNonNegativeNumber(data, 'shippingFee') &&
+        isValidOptionalNonNegativeNumber(data, 'discountAmount') &&
+        isValidOptionalString(data, 'paymentMethod', 0, 50) &&
+        isValidOptionalString(data, 'orderStatus', 0, 50) &&
+        (!('shippingInfo' in data) || (data.shippingInfo is map && data.shippingInfo.size() <= 20)) &&
+        (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt));
+    }
+
+    function isValidOrder(data) {
+      return hasOnlyAllowedFields([
+          'userId', 'orderReference', 'items', 'subtotal',
+          'shippingFee', 'discountAmount', 'totalAmount',
+          'couponCode', 'paymentMethod', 'paymentStatus',
+          'orderStatus', 'shippingInfo', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['userId', 'orderReference', 'items', 'totalAmount']) &&
+        (data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128)) &&
+        data.orderReference is string &&
+        data.orderReference.size() >= 1 &&
+        data.orderReference.size() <= 64 &&
+        data.items is list &&
+        data.items.size() >= 1 &&
+        data.items.size() <= 100 &&
+        data.totalAmount is number &&
+        data.totalAmount >= 0 &&
+        isValidOptionalNonNegativeNumber(data, 'subtotal') &&
+        isValidOptionalNonNegativeNumber(data, 'shippingFee') &&
+        isValidOptionalNonNegativeNumber(data, 'discountAmount') &&
+        isValidOptionalString(data, 'couponCode', 0, 50) &&
+        isValidOptionalString(data, 'paymentMethod', 0, 50) &&
+        isValidOptionalString(data, 'paymentStatus', 0, 50) &&
+        isValidOptionalString(data, 'orderStatus', 0, 50) &&
+        (!('shippingInfo' in data) || (data.shippingInfo is map && data.shippingInfo.size() <= 20)) &&
+        (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampOrDate(data.updatedAt));
+    }
+
+    function isValidContactMessage(data) {
+      return hasOnlyAllowedFields([
+          'name', 'email', 'phone', 'subject', 'message', 'createdAt'
+        ]) &&
+        hasRequiredFields(['name', 'email', 'message']) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 100 &&
+        isValidEmail(data.email) &&
+        isValidOptionalString(data, 'phone', 0, 30) &&
+        isValidOptionalString(data, 'subject', 0, 200) &&
+        data.message is string &&
+        data.message.size() >= 1 &&
+        data.message.size() <= 2000 &&
+        (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profiles (contains PII — owner-only access, no deletes)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if false;
+
+      // User order history subcollection (owner read/create only; immutable from client)
+      match /orders/{orderId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUserOrder(request.resource.data);
+        allow update, delete: if false;
+      }
+    }
+
+    // Top-level orders collection (authenticated or guest create; owner-only read; immutable from client)
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if (
+          (isAuthenticated() && request.resource.data.userId == request.auth.uid) ||
+          (request.auth == null && request.resource.data.userId == null)
+        ) && isValidOrder(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Contact form submissions (write-only create from client; no client reads/updates/deletes)
+    match /contact_messages/{msgId} {
+      allow create: if isValidContactMessage(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
