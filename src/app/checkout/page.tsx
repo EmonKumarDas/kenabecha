@@ -238,7 +238,7 @@ export default function CheckoutPage() {
                 Thank You for Your Order!
               </h1>
               <p className="text-stone-600 text-xs sm:text-sm max-w-md mx-auto">
-                Your order has been saved securely with your 13% discount locked in. Our support team will call shortly to confirm dispatch.
+                Your order has been saved securely. Our support team will call shortly to confirm dispatch.
               </p>
             </div>
 
@@ -250,7 +250,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-stone-600">
-                <span>Total Payable (13% Off Applied):</span>
+                <span>Total Payable:</span>
                 <span className="font-black text-[#9a4615] text-base">
                   {formatBDT(confirmedOrder.totalAmount)}
                 </span>
@@ -617,7 +617,7 @@ export default function CheckoutPage() {
                 <div className="p-3 rounded-2xl bg-orange-50 border border-orange-200/80 flex items-center justify-between text-xs font-extrabold text-[#9a4615] price-num">
                   <span className="flex items-center gap-1.5">
                     <BadgePercent className="w-4 h-4 text-[#9a4615]" />
-                    Total 13% Discount Saved
+                    Total Catalog Savings
                   </span>
                   <span>-{formatBDT(totalCatalogSavings)}</span>
                 </div>
@@ -648,7 +648,7 @@ export default function CheckoutPage() {
 
               <div className="pt-4 border-t border-stone-100 space-y-2 text-sm text-stone-600 price-num">
                 <div className="flex justify-between">
-                  <span>13% Discounted Subtotal</span>
+                  <span>Subtotal</span>
                   <span className="font-bold text-stone-900">{formatBDT(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
@@ -683,7 +683,7 @@ export default function CheckoutPage() {
 
               <p className="text-[11px] text-center text-stone-500 flex items-center justify-center gap-1.5 font-medium">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Saved in Firebase Firestore • 13% Discount Guaranteed
+                Saved in Firebase Firestore • Authentic Warranty Guaranteed
               </p>
             </div>
           </div>

@@ -127,7 +127,7 @@ export default function CartDrawer() {
                 <div className="flex items-center justify-between text-xs bg-orange-50 text-[#9a4615] border border-orange-200/80 px-3 py-1.5 rounded-xl font-bold">
                   <span className="flex items-center gap-1.5">
                     <BadgePercent className="w-4 h-4 text-[#d95d16]" />
-                    13% Catalog Discount Applied
+                    Catalog Savings Applied
                   </span>
                   <span className="price-num font-black">
                     -{formatBDT(totalCatalogSavings)}
@@ -172,7 +172,7 @@ export default function CartDrawer() {
                   Your cart is empty
                 </h3>
                 <p className="text-stone-500 text-xs max-w-xs mb-6">
-                  Explore laptops, PC components, monitors, smartphones, and gadgets with a flat 13% instant discount.
+                  Explore laptops, PC components, monitors, smartphones, and gadgets from our official catalog.
                 </p>
                 <button
                   onClick={() => {
@@ -302,12 +302,12 @@ export default function CartDrawer() {
 
               <div className="space-y-1.5 text-xs text-stone-600 price-num">
                 <div className="flex justify-between">
-                  <span>13% Discounted Subtotal</span>
+                  <span>Subtotal</span>
                   <span className="font-bold text-stone-900">{formatBDT(subtotal)}</span>
                 </div>
                 {totalCatalogSavings > 0 && (
                   <div className="flex justify-between text-[#2a7221] font-semibold">
-                    <span>Instant 13% Savings</span>
+                    <span>Catalog Savings</span>
                     <span>-{formatBDT(totalCatalogSavings)}</span>
                   </div>
                 )}

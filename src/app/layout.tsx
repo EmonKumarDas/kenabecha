@@ -15,16 +15,16 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://kenabecha.online";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Kenabecha | All Star Tech Products at Flat 13% Discount",
+    default: "Kenabecha | Official Star Tech Bangladesh Tech & Electronics Store",
     template: "%s | Kenabecha",
   },
   description:
-    "Shop the complete Star Tech Bangladesh catalog — Laptops, Desktops, PC Components, Monitors, Smartphones, Gaming Gear & Gadgets at an automatic 13% instant discount.",
+    "Shop the complete Star Tech Bangladesh catalog — Laptops, Desktops, PC Components, Monitors, Smartphones, Gaming Gear & Gadgets with nationwide delivery.",
   keywords: [
     "Kenabecha",
     "Laptop price in Bangladesh",
     "PC components BD",
-    "Star Tech products 13% discount",
+    "Star Tech products Bangladesh",
     "Gaming PC Bangladesh",
     "Monitor price BD",
     "Gadget shop Bangladesh",
@@ -37,9 +37,9 @@ export const metadata: Metadata = {
     apple: [{ url: "/images/brand-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Kenabecha | Official Tech Catalog at Flat 13% Off",
+    title: "Kenabecha | Official Star Tech Bangladesh Catalog",
     description:
-      "11,000+ official Star Tech products — Laptops, PC Components, Monitors & Gadgets at a flat 13% instant discount across Bangladesh.",
+      "11,000+ official Star Tech products — Laptops, PC Components, Monitors & Gadgets with nationwide delivery across Bangladesh.",
     siteName: "Kenabecha",
     type: "website",
     images: [

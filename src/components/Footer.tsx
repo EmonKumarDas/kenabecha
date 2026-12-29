@@ -26,7 +26,7 @@ const footerLinks = {
     { label: "Routers & Starlink", href: "/shop?category=networking" },
   ],
   customer: [
-    { label: "All Products (-13% Off)", href: "/shop" },
+    { label: "All Products", href: "/shop" },
     { label: "Track Your Order", href: "/track-order" },
     { label: "Shipping & Delivery", href: "/policies/shipping" },
     { label: "Return & Warranty Policy", href: "/policies/returns" },
@@ -36,16 +36,15 @@ const footerLinks = {
   company: [
     { label: "About Kenabecha", href: "/about" },
     { label: "Contact Support Desk", href: "/contact" },
-    { label: "Biggest 13% Savings", href: "/shop?sort=savings-desc" },
-    { label: "Admin Dashboard", href: "/admin/login" },
+    { label: "Featured Deals", href: "/shop" },
   ],
 };
 
 const trustHighlights = [
   {
     icon: BadgePercent,
-    title: "Flat 13% Instant Discount",
-    desc: "Every Star Tech catalog item automatically 13% off",
+    title: "Official Star Tech Catalog",
+    desc: "11,000+ genuine tech products at official retail prices",
   },
   {
     icon: Award,
@@ -71,7 +70,7 @@ export default function Footer() {
     contact_email: "support@kenabecha.com",
     business_hours: "Everyday: 10:00 AM – 9:00 PM",
     footer_tagline:
-      "Bangladesh's trusted online destination for authentic laptops, desktops, PC components, monitors, smartphones, and electronics — featuring the complete Star Tech catalog at a flat 13% discount.",
+      "Bangladesh's trusted online destination for authentic laptops, desktops, PC components, monitors, smartphones, and electronics — featuring the complete Star Tech catalog.",
   });
 
   React.useEffect(() => {
@@ -247,8 +246,7 @@ export default function Footer() {
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-emerald-200/60">
             <p>© {new Date().getFullYear()} Kenabecha. All rights reserved.</p>
             <p>
-              All catalog prices reflect a{" "}
-              <span className="text-[#f5820d] font-bold">13% instant discount</span> off official retail pricing in BDT (৳).
+              All catalog prices are displayed in BDT (৳) with official warranty support.
             </p>
           </div>
         </div>

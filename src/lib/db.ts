@@ -274,7 +274,7 @@ function seedInitialData(db: Database.Database) {
 
   const defaultSettings = [
     { key: "store_name", val: "Kenabecha Tech" },
-    { key: "store_tagline", val: "Authentic Computers, Laptops, Gadgets & Electronics — Flat 13% Instant Discount" },
+    { key: "store_tagline", val: "Authentic Computers, Laptops, Gadgets & Electronics" },
     { key: "store_phone", val: "+880 9678-002003" },
     { key: "store_email", val: "support@kenabecha.com" },
     { key: "store_address", val: "Multiplan Center, New Elephant Road, Dhaka-1205, Bangladesh" },

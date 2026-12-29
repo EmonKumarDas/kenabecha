@@ -58,15 +58,15 @@ export default function ProductCard({
 
   return (
     <div className="group bg-white rounded-2xl border border-stone-200/90 hover:border-[#2a7221]/60 tech-card-hover flex flex-col justify-between overflow-hidden relative">
-      {/* Top Discount Ribbon & Quick View */}
+      {/* Top Brand/Stock Ribbon & Quick View */}
       <div className="px-3 pt-3 flex items-center justify-between gap-1 z-10">
         {savedAmount > 0 ? (
           <span className="inline-flex items-center gap-1 bg-gradient-to-r from-[#9a4615] to-[#d95d16] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs price-num">
             Save {formatBDT(savedAmount)} (-{percent}%)
           </span>
         ) : (
-          <span className="inline-flex items-center bg-[#9a4615] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
-            -13% OFF
+          <span className="inline-flex items-center bg-[#114021] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+            Official Stock
           </span>
         )}
 
@@ -134,7 +134,7 @@ export default function ProductCard({
           )}
         </div>
 
-        {/* 13% Discount Price Block + Buy CTA */}
+        {/* Price Block + Buy CTA */}
         <div className="mt-3 pt-2.5 border-t border-stone-100">
           <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 price-num mb-2.5">
             <span className="text-base sm:text-lg font-black text-[#9a4615] tracking-tight">
@@ -167,7 +167,7 @@ export default function ProductCard({
             ) : (
               <>
                 <ShoppingCart className="w-3.5 h-3.5" />
-                <span>Buy Now (-13%)</span>
+                <span>Buy Now</span>
               </>
             )}
           </button>

@@ -20,9 +20,9 @@ export default function TermsPage() {
 
           <div className="bg-white rounded-3xl p-6 sm:p-10 border border-stone-200 shadow-2xs space-y-6 text-stone-700 text-sm leading-relaxed">
             <section className="space-y-2">
-              <h2 className="text-lg font-black text-stone-900">1. Flat 13% Discount Pricing</h2>
+              <h2 className="text-lg font-black text-stone-900">1. Catalog Pricing</h2>
               <p>
-                All catalog items on Kenabecha Tech are listed in Bangladeshi Taka (৳) with an automatic <strong>13% discount</strong> off the corresponding Star Tech official retail price.
+                All catalog items on Kenabecha Tech are listed in Bangladeshi Taka (৳) at official Star Tech retail prices.
               </p>
             </section>
 

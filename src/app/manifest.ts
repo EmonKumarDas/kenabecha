@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Kenabecha — Tech & Electronics Store",
     short_name: "Kenabecha",
     description:
-      "Complete Star Tech Bangladesh catalog at a flat 13% instant discount.",
+      "Complete Star Tech Bangladesh tech & electronics catalog.",
     start_url: "/",
     display: "standalone",
     background_color: "#faf8f4",

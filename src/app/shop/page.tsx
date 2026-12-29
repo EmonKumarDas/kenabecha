@@ -424,9 +424,9 @@ function ShopContent() {
           )}
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-orange-50 border border-orange-200/80 text-[#9a4615] text-xs font-extrabold shrink-0">
-          <BadgePercent className="w-4 h-4 text-[#9a4615]" />
-          <span>All Prices Show Flat 13% Instant Discount</span>
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#114021] text-xs font-extrabold shrink-0">
+          <BadgePercent className="w-4 h-4 text-[#114021]" />
+          <span>Official Star Tech Catalog</span>
         </div>
       </div>
 
@@ -543,7 +543,6 @@ function ShopContent() {
                   <option value="featured">Smart Relevance</option>
                   <option value="price-asc">Price: Low to High</option>
                   <option value="price-desc">Price: High to Low</option>
-                  <option value="savings-desc">Biggest 13% Savings</option>
                   <option value="name-asc">Name: A to Z</option>
                 </select>
               </div>

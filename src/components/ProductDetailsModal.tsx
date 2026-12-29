@@ -114,12 +114,16 @@ export default function ProductDetailsModal({
                   <span className="text-2xl font-black text-[#9a4615]">
                     {formatBDT(discountedPrice)}
                   </span>
-                  <span className="text-sm text-stone-400 line-through font-semibold">
-                    Official: {formatBDT(originalPrice)}
-                  </span>
-                  <span className="text-xs bg-emerald-100 text-[#114021] px-2.5 py-0.5 rounded-full font-extrabold">
-                    Save {formatBDT(savedAmount)} (13% Off)
-                  </span>
+                  {savedAmount > 0 && (
+                    <>
+                      <span className="text-sm text-stone-400 line-through font-semibold">
+                        Official: {formatBDT(originalPrice)}
+                      </span>
+                      <span className="text-xs bg-emerald-100 text-[#114021] px-2.5 py-0.5 rounded-full font-extrabold">
+                        Save {formatBDT(savedAmount)} (-{percent}%)
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -197,7 +201,7 @@ export default function ProductDetailsModal({
                 <div className="flex items-center gap-4 text-stone-500 font-medium">
                   <span className="flex items-center gap-1">
                     <BadgePercent className="w-3.5 h-3.5 text-[#9a4615]" />
-                    13% Discounted
+                    Authentic Stock
                   </span>
                   <span className="flex items-center gap-1">
                     <Truck className="w-3.5 h-3.5 text-[#2a7221]" />

@@ -2,8 +2,8 @@ import { getDatabase } from "./db";
 import { ProductSpecGroup } from "./types";
 
 export const STARTECH_BASE_URL = "https://www.startech.com.bd";
-export const DISCOUNT_PERCENT = 13;
-export const DISCOUNT_MULTIPLIER = (100 - DISCOUNT_PERCENT) / 100; // 0.87
+export const DISCOUNT_PERCENT = 0;
+export const DISCOUNT_MULTIPLIER = (100 - DISCOUNT_PERCENT) / 100; // 1.0
 
 const FETCH_HEADERS = {
   "User-Agent":

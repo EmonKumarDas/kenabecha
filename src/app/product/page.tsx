@@ -72,7 +72,7 @@ function ProductViewContent() {
       <div className="flex-1 flex flex-col items-center justify-center py-28">
         <Loader2 className="w-9 h-9 text-[#9a4615] animate-spin mb-3" />
         <p className="text-xs font-bold text-stone-500">
-          Loading product details & 13% discount...
+          Loading product details...
         </p>
       </div>
     );
@@ -235,28 +235,32 @@ function ProductViewContent() {
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <div>
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9a4615] block">
-                    13% Discounted Price
+                    Kenabecha Price
                   </span>
                   <span className="text-3xl sm:text-4xl font-black text-[#9a4615]">
                     {formatBDT(discountedPrice)}
                   </span>
                 </div>
 
-                <div className="border-l border-stone-200 pl-4">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
-                    Official Retail Price
-                  </span>
-                  <span className="text-lg font-bold text-stone-400 line-through">
-                    {formatBDT(originalPrice)}
-                  </span>
-                </div>
+                {savedAmount > 0 && (
+                  <>
+                    <div className="border-l border-stone-200 pl-4">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+                        Official Retail Price
+                      </span>
+                      <span className="text-lg font-bold text-stone-400 line-through">
+                        {formatBDT(originalPrice)}
+                      </span>
+                    </div>
 
-                <div className="ml-auto">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shadow-xs">
-                    <BadgePercent className="w-4 h-4" />
-                    You Save {formatBDT(savedAmount)} (13% OFF)
-                  </span>
-                </div>
+                    <div className="ml-auto">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shadow-xs">
+                        <BadgePercent className="w-4 h-4" />
+                        You Save {formatBDT(savedAmount)} (-{percent}%)
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -359,7 +363,7 @@ function ProductViewContent() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg sm:text-2xl font-black text-stone-900">
-              Related Products (-13% Off)
+              Related Products
             </h2>
             {product.category_slug && (
               <Link

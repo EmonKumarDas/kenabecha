@@ -33,13 +33,13 @@ export interface HeroSlide {
 const DEFAULT_SLIDES: HeroSlide[] = [
   {
     id: "slide_tech_01",
-    badge_text: "⚡ FLAT 13% OFF ALL PRODUCTS",
-    title: "Next-Gen Laptops & Ultrabooks\nat 13% Instant Discount",
+    badge_text: "⚡ OFFICIAL TECH STORE",
+    title: "Next-Gen Laptops & Ultrabooks\nAuthentic Hardware & Warranty",
     subtitle:
-      "Shop the entire Star Tech Bangladesh catalog — Gaming Laptops, MacBooks, Copilot+ PCs & Workstations with an automatic 13% price cut on every model.",
+      "Shop the entire Star Tech Bangladesh catalog — Gaming Laptops, MacBooks, Copilot+ PCs & Workstations with official warranty.",
     image_url:
       "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=80",
-    cta_text: "Explore Laptops (-13%)",
+    cta_text: "Explore Laptops",
     cta_link: "/shop?category=laptop-notebook",
     cta2_text: "All 11,000+ Products",
     cta2_link: "/shop",
@@ -51,7 +51,7 @@ const DEFAULT_SLIDES: HeroSlide[] = [
     badge_text: "🔥 PC HARDWARE & COMPONENTS",
     title: "Build Your Ultimate Rig\nGPUs, CPUs & Motherboards",
     subtitle:
-      "RTX Graphics Cards, AMD Ryzen & Intel Core Ultra Processors, DDR5 RAM, and Gen4 NVMe SSDs — 100% authentic with 13% instant savings.",
+      "RTX Graphics Cards, AMD Ryzen & Intel Core Ultra Processors, DDR5 RAM, and Gen4 NVMe SSDs — 100% authentic with official warranty.",
     image_url:
       "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=1200&q=80",
     cta_text: "Shop PC Components",
@@ -130,7 +130,7 @@ export default function HeroSlider() {
             <div className="md:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#9a4615] to-[#e06312] text-white text-[11px] font-black tracking-wide shadow-sm">
                 <Zap className="w-3.5 h-3.5 fill-white" />
-                <span>{currentSlide.badge_text || "FLAT 13% INSTANT DISCOUNT"}</span>
+                <span>{currentSlide.badge_text || "OFFICIAL STAR TECH CATALOG"}</span>
               </div>
 
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-[1.15] whitespace-pre-line">
@@ -148,7 +148,7 @@ export default function HeroSlider() {
                   href={currentSlide.cta_link || "/shop"}
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#9a4615] to-[#e06312] hover:from-[#7f3810] hover:to-[#c2500c] text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg transition"
                 >
-                  <span>{currentSlide.cta_text || "Shop Now (-13%)"}</span>
+                  <span>{currentSlide.cta_text || "Shop Now"}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 {currentSlide.cta2_text && (
@@ -171,7 +171,7 @@ export default function HeroSlider() {
                 />
                 <div className="absolute -bottom-3 -right-2 bg-[#114021] text-white text-[11px] font-black px-3 py-1.5 rounded-xl border border-[#2a7221] shadow-lg flex items-center gap-1.5">
                   <BadgePercent className="w-4 h-4 text-[#f5820d]" />
-                  <span>13% OFF</span>
+                  <span>100% OFFICIAL</span>
                 </div>
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function HeroSlider() {
           >
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-[#9a4615] bg-orange-50 px-2 py-0.5 rounded">
-                Save 13% Instantly
+                Official Warranty
               </span>
               <h3 className="text-base font-black text-stone-900 mt-1.5 group-hover:text-[#9a4615] transition">
                 Laptops & MacBooks
@@ -273,7 +273,7 @@ export default function HeroSlider() {
           >
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-[#f5820d] bg-black/25 px-2 py-0.5 rounded">
-                Pro Displays -13%
+                Pro Displays
               </span>
               <h3 className="text-base font-black text-white mt-1.5 group-hover:text-[#f5820d] transition">
                 Monitors & 4K TVs

@@ -72,7 +72,7 @@ export default function ContactPage() {
               Contact Kenabecha Support Desk
             </h1>
             <p className="text-stone-600 text-xs sm:text-sm">
-              Need custom PC build advice, corporate quotation at 13% discount, warranty assistance, or order help? Reach out anytime.
+              Need custom PC build advice, corporate quotation, warranty assistance, or order help? Reach out anytime.
             </p>
           </div>
 

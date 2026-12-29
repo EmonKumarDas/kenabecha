@@ -68,10 +68,10 @@ export default function HomeShowcase({
               </div>
               <div>
                 <p className="text-xs sm:text-sm font-black text-stone-900">
-                  Flat 13% Discount
+                  11,000+ Tech Products
                 </p>
                 <p className="text-[11px] text-stone-500">
-                  On all {totalProducts.toLocaleString("en-IN")}+ products
+                  Complete {totalProducts.toLocaleString("en-IN")}+ product catalog
                 </p>
               </div>
             </div>
@@ -128,7 +128,7 @@ export default function HomeShowcase({
                 Featured Categories
               </h2>
               <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
-                Select any category to browse authentic tech hardware at 13% instant discount
+                Select any category to browse authentic tech hardware
               </p>
             </div>
             <Link
@@ -176,10 +176,10 @@ export default function HomeShowcase({
               </div>
               <div>
                 <h2 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
-                  Featured Tech Deals — Flat 13% Off
+                  Featured Tech Deals
                 </h2>
                 <p className="text-stone-500 text-xs">
-                  Official retail prices automatically slashed by 13% across every department
+                  Top-rated laptops, GPUs, monitors, smartphones & accessories across every department
                 </p>
               </div>
             </div>
@@ -217,7 +217,7 @@ export default function HomeShowcase({
               className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-[#114021] hover:bg-gradient-to-r hover:from-[#9a4615] hover:to-[#d95d16] text-white font-bold text-xs sm:text-sm transition shadow-sm"
             >
               <span>
-                Explore All {totalProducts.toLocaleString("en-IN")}+ Discounted Products
+                Explore All {totalProducts.toLocaleString("en-IN")}+ Products
               </span>
               <ArrowRight className="w-4 h-4" />
             </Link>
@@ -230,22 +230,22 @@ export default function HomeShowcase({
             <div className="space-y-2 text-center lg:text-left max-w-2xl">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider bg-gradient-to-r from-[#9a4615] to-[#e06312] text-white px-3 py-1 rounded-full">
                 <Zap className="w-3.5 h-3.5 fill-white" />
-                Sitewide 13% Price Advantage
+                Complete Tech Catalog
               </span>
               <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
-                Every Single Star Tech Product. Automatically 13% Cheaper.
+                Every Star Tech Product. Authentic & Warranty-Backed.
               </h3>
               <p className="text-emerald-100/80 text-xs sm:text-sm leading-relaxed">
-                No complicated promo codes needed. From entry-level accessories and routers to flagship RTX workstations and MacBooks, every product displays both the official retail price and your 13% discounted price upfront.
+                From entry-level accessories and routers to flagship RTX workstations and MacBooks, shop the full catalog with nationwide 64-district express delivery and Google-synced order history.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
               <Link
-                href="/shop?sort=savings-desc"
+                href="/shop"
                 className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#9a4615] to-[#e06312] hover:from-[#7f3810] hover:to-[#c2500c] text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg transition"
               >
-                <span>View Biggest Savings</span>
+                <span>Browse Full Catalog</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link

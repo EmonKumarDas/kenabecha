@@ -137,10 +137,10 @@ export default function Header() {
           <div className="flex items-center gap-3 overflow-hidden">
             <span className="inline-flex items-center gap-1 font-black text-white bg-gradient-to-r from-[#9a4615] to-[#e06312] px-2.5 py-0.5 rounded text-[10px] tracking-wide shrink-0 shadow-xs">
               <Zap className="w-3 h-3 fill-white" />
-              FLAT 13% OFF
+              OFFICIAL TECH STORE
             </span>
             <span className="truncate font-medium">
-              All {totalProducts.toLocaleString("en-IN")}+ Star Tech products automatically discounted by 13%!
+              All {totalProducts.toLocaleString("en-IN")}+ Star Tech products in stock at official prices!
             </span>
             <span className="hidden xl:inline text-emerald-700">|</span>
             <span className="hidden xl:inline-flex items-center gap-1.5 text-amber-300 font-semibold shrink-0">
@@ -192,7 +192,7 @@ export default function Header() {
               <form onSubmit={handleSearchSubmit} className="relative flex items-center">
                 <input
                   type="text"
-                  placeholder={`Smart search ${totalProducts.toLocaleString("en-IN")}+ laptops, GPUs, monitors, phones (-13% off)...`}
+                  placeholder={`Smart search ${totalProducts.toLocaleString("en-IN")}+ laptops, GPUs, monitors, phones...`}
                   value={searchQuery}
                   onFocus={() => setShowDropdown(true)}
                   onChange={(e) => {
@@ -242,8 +242,8 @@ export default function Header() {
                         ? "Smart searching catalog..."
                         : `Smart Search found ${searchTotal.toLocaleString("en-IN")} matching products`}
                     </span>
-                    <span className="text-[10px] font-extrabold text-[#9a4615] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                      13% Discount Applied
+                    <span className="text-[10px] font-extrabold text-[#114021] bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      Official Star Tech Catalog
                     </span>
                   </div>
 
@@ -451,7 +451,7 @@ export default function Header() {
           <form onSubmit={handleSearchSubmit} className="md:hidden mt-2.5 relative">
             <input
               type="text"
-              placeholder="Smart search laptops, GPUs, phones (-13% off)..."
+              placeholder="Smart search laptops, GPUs, phones..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-3.5 pr-11 py-2 text-xs rounded-xl bg-[#faf8f4] border border-stone-200 text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#114021]"
@@ -522,7 +522,7 @@ export default function Header() {
                   </h3>
                   <p className="text-xs text-stone-500 mt-1 leading-relaxed">
                     {activeMegaCat.description ||
-                      `Browse authentic ${activeMegaCat.name} with flat 13% instant discount.`}
+                      `Browse authentic ${activeMegaCat.name} at official prices.`}
                   </p>
                   {typeof activeMegaCat.product_count === "number" && (
                     <span className="inline-block mt-3 text-[11px] font-extrabold text-[#114021] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
@@ -546,8 +546,8 @@ export default function Header() {
                   <span className="text-xs font-extrabold uppercase tracking-wider text-stone-400">
                     {activeMegaCat.name} Subcategories ({activeSubcats.length})
                   </span>
-                  <span className="text-xs font-bold text-[#9a4615]">
-                    ⚡ Flat 13% Off Official Star Tech Price
+                  <span className="text-xs font-bold text-[#114021]">
+                    Official Star Tech Catalog
                   </span>
                 </div>
 
@@ -598,7 +598,7 @@ export default function Header() {
             </div>
 
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 px-2 pt-1">
-              Browse 18 Categories (-13% Off)
+              Browse 18 Categories
             </p>
 
             {categories.map((cat) => {

@@ -25,10 +25,10 @@ export default function AboutPage() {
               About Kenabecha Tech
             </span>
             <h1 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-              Bangladesh&apos;s Complete Tech Catalog at Flat 13% Off
+              Bangladesh&apos;s Complete Tech &amp; Electronics Catalog
             </h1>
             <p className="text-stone-600 text-sm leading-relaxed">
-              Making authentic laptops, PC components, gaming monitors, smartphones, and enterprise electronics accessible across all 64 districts with transparent 13% instant savings.
+              Making authentic laptops, PC components, gaming monitors, smartphones, and enterprise electronics accessible across all 64 districts with official warranty support.
             </p>
           </div>
 
@@ -38,16 +38,16 @@ export default function AboutPage() {
                 11,000+ Official Star Tech Products. Zero Hidden Markups.
               </h2>
               <p className="text-stone-600 text-sm leading-relaxed">
-                <strong>Kenabecha Tech</strong> mirrors the full 18-department Star Tech hardware ecosystem — from flagship laptops, custom desktop components, and high-refresh monitors to Starlink kits, studio cameras, and smart gadgets — with an automatic <strong>13% discount</strong> applied to every single product.
+                <strong>Kenabecha Tech</strong> mirrors the full 18-department Star Tech hardware ecosystem — from flagship laptops, custom desktop components, and high-refresh monitors to Starlink kits, studio cameras, and smart gadgets — at official retail prices.
               </p>
               <p className="text-stone-600 text-sm leading-relaxed">
-                We combine competitive pricing with frictionless guest checkout and hardware-grade AES-256-GCM order encryption, so you can shop without creating accounts or exposing personal data.
+                We combine competitive pricing with frictionless guest checkout and Google-synced order history, so you can shop easily across Bangladesh.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-bold text-stone-800">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-[#9a4615]" />
-                  Flat 13% Price Advantage
+                  Official Star Tech Catalog
                 </span>
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-[#2a7221]" />
@@ -81,9 +81,9 @@ export default function AboutPage() {
               <div className="w-10 h-10 bg-orange-50 text-[#9a4615] rounded-xl flex items-center justify-center">
                 <BadgePercent className="w-5 h-5" />
               </div>
-              <h3 className="font-black text-stone-900 text-base">Transparent 13% Savings</h3>
+              <h3 className="font-black text-stone-900 text-base">Transparent Pricing</h3>
               <p className="text-stone-600 text-xs leading-relaxed">
-                Every product page clearly displays the official retail price alongside your 13% discounted price and exact BDT savings.
+                Every product page clearly displays the official retail price in BDT alongside full technical specifications.
               </p>
             </div>
 
