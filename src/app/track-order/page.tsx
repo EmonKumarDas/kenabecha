@@ -88,13 +88,15 @@ function OrderTrackerContent() {
       }
 
       const data = snap.data();
-      const orderPhone = String(data.customerPhone || "").replace(/\D/g, "");
+      const orderPhone = String(
+        data.customerPhone || data.shippingInfo?.phone || ""
+      ).replace(/\D/g, "");
       const inputPhone = cleanPhone.replace(/\D/g, "");
       if (orderPhone && inputPhone && !orderPhone.endsWith(inputPhone.slice(-8)) && !inputPhone.endsWith(orderPhone.slice(-8))) {
         throw new Error("Phone number does not match this order.");
       }
 
-      const status = String(data.status || "Pending");
+      const status = String(data.orderStatus || data.status || "Pending");
       const statusLower = status.toLowerCase();
       const isConfirmed = ["confirmed", "processing", "shipped", "delivered"].includes(statusLower);
       const isShipped = ["shipped", "delivered"].includes(statusLower);
@@ -108,10 +110,10 @@ function OrderTrackerContent() {
         totalAmount: Number(data.totalAmount || 0),
         shippingFee: Number(data.shippingFee || 0),
         createdAt: data.createdAt || new Date().toISOString(),
-        customerName: data.customerName || "Customer",
-        customerPhone: data.customerPhone || cleanPhone,
-        customerAddress: data.customerAddress || "",
-        district: data.district || "",
+        customerName: data.customerName || data.shippingInfo?.fullName || "Customer",
+        customerPhone: data.customerPhone || data.shippingInfo?.phone || cleanPhone,
+        customerAddress: data.customerAddress || data.shippingInfo?.address || "",
+        district: data.district || data.shippingInfo?.district || "",
         courierTracking: data.courierTracking || null,
         timeline: [
           { status: "Pending", title: "Order Placed", done: true },

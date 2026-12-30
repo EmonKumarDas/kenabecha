@@ -74,11 +74,20 @@ interface AdminOrderRecord {
   id: string;
   orderReference: string;
   userId?: string | null;
-  customerName: string;
+  customerName?: string;
   customerEmail?: string;
-  customerPhone: string;
+  customerPhone?: string;
   customerAddress?: string;
   district?: string;
+  shippingInfo?: {
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    district?: string;
+    address?: string;
+    notes?: string;
+    transactionId?: string;
+  };
   paymentMethod?: string;
   paymentStatus?: string;
   orderStatus?: string;
@@ -1015,8 +1024,12 @@ export default function AdminPanelPage() {
                             {o.orderReference}
                           </td>
                           <td className="py-2.5 pr-4">
-                            <p className="font-bold text-stone-900">{o.customerName}</p>
-                            <p className="text-[11px] text-stone-500">{o.customerPhone}</p>
+                            <p className="font-bold text-stone-900">
+                              {o.customerName || o.shippingInfo?.fullName || "Customer"}
+                            </p>
+                            <p className="text-[11px] text-stone-500">
+                              {o.customerPhone || o.shippingInfo?.phone || ""}
+                            </p>
                           </td>
                           <td className="py-2.5 pr-4">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-[#114021]">
@@ -1315,10 +1328,10 @@ export default function AdminPanelPage() {
                           {ord.orderReference}
                         </span>
                         <span className="ml-3 text-xs font-bold text-stone-900">
-                          {ord.customerName}
+                          {ord.customerName || ord.shippingInfo?.fullName || "Customer"}
                         </span>
                         <span className="ml-2 text-xs text-stone-500">
-                          ({ord.customerPhone})
+                          ({ord.customerPhone || ord.shippingInfo?.phone || "No phone"})
                         </span>
                       </div>
 
@@ -2126,10 +2139,26 @@ export default function AdminPanelPage() {
             <OrderInvoice
               orderReference={invoiceOrder.orderReference}
               createdAt={invoiceOrder.createdAt}
-              customerName={invoiceOrder.customerName}
-              customerPhone={invoiceOrder.customerPhone}
-              customerAddress={invoiceOrder.customerAddress}
-              district={invoiceOrder.district}
+              customerName={
+                invoiceOrder.customerName ||
+                invoiceOrder.shippingInfo?.fullName ||
+                "Customer"
+              }
+              customerPhone={
+                invoiceOrder.customerPhone ||
+                invoiceOrder.shippingInfo?.phone ||
+                ""
+              }
+              customerAddress={
+                invoiceOrder.customerAddress ||
+                invoiceOrder.shippingInfo?.address ||
+                ""
+              }
+              district={
+                invoiceOrder.district ||
+                invoiceOrder.shippingInfo?.district ||
+                ""
+              }
               paymentMethod={invoiceOrder.paymentMethod || "Cash on Delivery"}
               paymentStatus={invoiceOrder.paymentStatus || "Pending"}
               subtotal={invoiceOrder.subtotal}

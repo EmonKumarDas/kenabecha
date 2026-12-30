@@ -51,6 +51,12 @@ interface UserOrderRecord {
   customerPhone?: string;
   customerAddress?: string;
   district?: string;
+  shippingInfo?: {
+    fullName?: string;
+    phone?: string;
+    address?: string;
+    district?: string;
+  };
   createdAt?: string;
   items: Array<{
     id: string;
@@ -421,17 +427,29 @@ export default function AccountPage() {
                                 createdAt={ord.createdAt}
                                 customerName={
                                   ord.customerName ||
+                                  ord.shippingInfo?.fullName ||
                                   profile?.displayName ||
                                   user.displayName ||
                                   "Customer"
                                 }
                                 customerPhone={
-                                  ord.customerPhone || profile?.phone || ""
+                                  ord.customerPhone ||
+                                  ord.shippingInfo?.phone ||
+                                  profile?.phone ||
+                                  ""
                                 }
                                 customerAddress={
-                                  ord.customerAddress || profile?.address || ""
+                                  ord.customerAddress ||
+                                  ord.shippingInfo?.address ||
+                                  profile?.address ||
+                                  ""
                                 }
-                                district={ord.district || profile?.district || ""}
+                                district={
+                                  ord.district ||
+                                  ord.shippingInfo?.district ||
+                                  profile?.district ||
+                                  ""
+                                }
                                 paymentMethod={ord.paymentMethod || "Cash on Delivery"}
                                 paymentStatus={ord.paymentStatus || "Pending"}
                                 subtotal={ord.subtotal}
