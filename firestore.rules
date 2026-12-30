@@ -25,33 +25,33 @@ service cloud.firestore {
     //   - updatedAt: timestamp or ISO-8601 string (optional)
     //
     // Collection: users/{userId}/orders/{orderId}
-    // Document ID: Auto-generated or client-generated order ID
+    // Document ID: Must match orderReference
     // Fields:
-    //   - orderReference: string (required, 1..64 chars)
+    //   - orderReference: string (required, 1..64 chars, must equal orderId)
     //   - items: list (required, 1..100 items)
     //   - subtotal: number (optional, >= 0)
     //   - shippingFee: number (optional, >= 0)
     //   - discountAmount: number (optional, >= 0)
-    //   - totalAmount: number (required, >= 0)
+    //   - totalAmount: number (required, > 0, finite)
     //   - paymentMethod: string (optional, <= 50 chars)
-    //   - orderStatus: string (optional, <= 50 chars)
+    //   - orderStatus: string (required, 'pending' on creation)
     //   - shippingInfo: map (optional, <= 20 keys)
     //   - createdAt: timestamp or ISO-8601 string (optional)
     //
     // Collection: orders/{orderId}
-    // Document ID: Auto-generated or client-generated order ID
+    // Document ID: Must match orderReference
     // Fields:
-    //   - userId: string (matching request.auth.uid) or null (guest checkout) (required)
-    //   - orderReference: string (required, 1..64 chars)
+    //   - userId: string (matching request.auth.uid) (required)
+    //   - orderReference: string (required, 1..64 chars, must equal orderId)
     //   - items: list (required, 1..100 items)
     //   - subtotal: number (optional, >= 0)
     //   - shippingFee: number (optional, >= 0)
     //   - discountAmount: number (optional, >= 0)
-    //   - totalAmount: number (required, >= 0)
+    //   - totalAmount: number (required, > 0, finite)
     //   - couponCode: string (optional, <= 50 chars)
     //   - paymentMethod: string (optional, <= 50 chars)
-    //   - paymentStatus: string (optional, <= 50 chars)
-    //   - orderStatus: string (optional, <= 50 chars)
+    //   - paymentStatus: string (required, 'unpaid' or 'pending_verification' on creation)
+    //   - orderStatus: string (required, 'pending' on creation)
     //   - shippingInfo: map (optional, <= 20 keys)
     //   - createdAt: timestamp or ISO-8601 string (optional)
     //   - updatedAt: timestamp or ISO-8601 string (optional)
@@ -127,9 +127,19 @@ service cloud.firestore {
          data[field].size() <= maxLen);
     }
 
+    function isValidPositiveFiniteNumber(val) {
+      return val is number &&
+        !math.isNaN(val) &&
+        !math.isInfinite(val) &&
+        val > 0;
+    }
+
     function isValidOptionalNonNegativeNumber(data, field) {
       return !(field in data) ||
-        (data[field] is number && data[field] >= 0);
+        (data[field] is number &&
+         !math.isNaN(data[field]) &&
+         !math.isInfinite(data[field]) &&
+         data[field] >= 0);
     }
 
     function isCreatedAtImmutable() {
@@ -166,20 +176,20 @@ service cloud.firestore {
           'discountAmount', 'totalAmount', 'paymentMethod',
           'orderStatus', 'shippingInfo', 'createdAt'
         ]) &&
-        hasRequiredFields(['orderReference', 'items', 'totalAmount']) &&
+        hasRequiredFields(['orderReference', 'items', 'totalAmount', 'orderStatus']) &&
         data.orderReference is string &&
         data.orderReference.size() >= 1 &&
         data.orderReference.size() <= 64 &&
         data.items is list &&
         data.items.size() >= 1 &&
         data.items.size() <= 100 &&
-        data.totalAmount is number &&
-        data.totalAmount >= 0 &&
+        isValidPositiveFiniteNumber(data.totalAmount) &&
         isValidOptionalNonNegativeNumber(data, 'subtotal') &&
         isValidOptionalNonNegativeNumber(data, 'shippingFee') &&
         isValidOptionalNonNegativeNumber(data, 'discountAmount') &&
         isValidOptionalString(data, 'paymentMethod', 0, 50) &&
-        isValidOptionalString(data, 'orderStatus', 0, 50) &&
+        data.orderStatus is string &&
+        data.orderStatus == 'pending' &&
         (!('shippingInfo' in data) || (data.shippingInfo is map && data.shippingInfo.size() <= 20)) &&
         (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt));
     }
@@ -191,23 +201,26 @@ service cloud.firestore {
           'couponCode', 'paymentMethod', 'paymentStatus',
           'orderStatus', 'shippingInfo', 'createdAt', 'updatedAt'
         ]) &&
-        hasRequiredFields(['userId', 'orderReference', 'items', 'totalAmount']) &&
-        (data.userId == null || (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128)) &&
+        hasRequiredFields(['userId', 'orderReference', 'items', 'totalAmount', 'paymentStatus', 'orderStatus']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
         data.orderReference is string &&
         data.orderReference.size() >= 1 &&
         data.orderReference.size() <= 64 &&
         data.items is list &&
         data.items.size() >= 1 &&
         data.items.size() <= 100 &&
-        data.totalAmount is number &&
-        data.totalAmount >= 0 &&
+        isValidPositiveFiniteNumber(data.totalAmount) &&
         isValidOptionalNonNegativeNumber(data, 'subtotal') &&
         isValidOptionalNonNegativeNumber(data, 'shippingFee') &&
         isValidOptionalNonNegativeNumber(data, 'discountAmount') &&
         isValidOptionalString(data, 'couponCode', 0, 50) &&
         isValidOptionalString(data, 'paymentMethod', 0, 50) &&
-        isValidOptionalString(data, 'paymentStatus', 0, 50) &&
-        isValidOptionalString(data, 'orderStatus', 0, 50) &&
+        data.paymentStatus is string &&
+        data.paymentStatus in ['unpaid', 'pending_verification'] &&
+        data.orderStatus is string &&
+        data.orderStatus == 'pending' &&
         (!('shippingInfo' in data) || (data.shippingInfo is map && data.shippingInfo.size() <= 20)) &&
         (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt)) &&
         (!('updatedAt' in data) || isValidTimestampOrDate(data.updatedAt));
@@ -244,18 +257,20 @@ service cloud.firestore {
       // User order history subcollection (owner read/create; admin read/update/delete)
       match /orders/{orderId} {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && isValidUserOrder(request.resource.data);
+        allow create: if isOwner(userId) &&
+          orderId == request.resource.data.orderReference &&
+          isValidUserOrder(request.resource.data);
         allow update, delete: if isAdmin();
       }
     }
 
-    // Top-level orders collection (authenticated or guest create; owner-only read; admin read/update/delete)
+    // Top-level orders collection (authenticated create only; owner-only read; admin read/update/delete)
     match /orders/{orderId} {
       allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
-      allow create: if (
-          (isAuthenticated() && request.resource.data.userId == request.auth.uid) ||
-          (request.auth == null && request.resource.data.userId == null)
-        ) && isValidOrder(request.resource.data);
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid &&
+        orderId == request.resource.data.orderReference &&
+        isValidOrder(request.resource.data);
       allow update, delete: if isAdmin();
     }
 

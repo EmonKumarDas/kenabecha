@@ -18,7 +18,8 @@ import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
-import { formatBDT, getSavingsInfo } from "@/lib/format";
+import { formatBDT, getCableMeterInfo, getSavingsInfo } from "@/lib/format";
+import { invalidateCatalogCache, loadCatalog } from "@/lib/catalogClient";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -156,15 +157,58 @@ export default function CheckoutPage() {
       const orderReference = `KB-${ym}-${randomSuffix}`;
       const createdIso = now.toISOString();
 
-      const orderItems = cart.map((item) => ({
-        id: item.id,
-        name: item.name,
-        slug: item.slug,
-        price: item.price,
-        quantity: item.quantity,
-        image_url: item.image_url,
-        sku: item.sku || "",
-      }));
+      // Re-verify live catalog prices (prevents client-side localStorage tampering)
+      invalidateCatalogCache();
+      const liveCatalog = await loadCatalog();
+      const catalogMap = new Map(liveCatalog.map((p) => [p.id, p]));
+
+      const orderItems = cart.map((item) => {
+        const meterMatch = item.id.match(/^(.+)__(\d+)m$/);
+        const baseId = meterMatch ? meterMatch[1] : item.id;
+        const meters = meterMatch ? Number(meterMatch[2]) : null;
+        const liveProd = catalogMap.get(baseId);
+        let verifiedPrice = Math.max(1, Math.round(Number(item.price) || 0));
+
+        if (liveProd) {
+          if (meters && meters > 0) {
+            const cable = getCableMeterInfo(liveProd);
+            if (cable.isMeterCable && meters < cable.totalMeters) {
+              verifiedPrice = Math.max(1, Math.round(cable.pricePerMeter * meters));
+            } else {
+              verifiedPrice = Math.max(1, Math.round(liveProd.price));
+            }
+          } else {
+            verifiedPrice = Math.max(1, Math.round(liveProd.price));
+          }
+        }
+
+        return {
+          id: item.id,
+          name: item.name,
+          slug: item.slug,
+          price: verifiedPrice,
+          quantity: Math.max(1, Math.round(Number(item.quantity) || 1)),
+          image_url: item.image_url,
+          sku: item.sku || "",
+        };
+      });
+
+      const verifiedSubtotal = orderItems.reduce(
+        (sum, it) => sum + it.price * it.quantity,
+        0
+      );
+      const verifiedShippingFee =
+        verifiedSubtotal >= 1500 ? 0 : isInsideDhaka ? 60 : 120;
+      let verifiedCouponDiscount = 0;
+      if (codeUp === "TECH500" && verifiedSubtotal >= 10000) {
+        verifiedCouponDiscount = 500;
+      } else if (codeUp === "FREESHIP" && verifiedSubtotal >= 3000) {
+        verifiedCouponDiscount = verifiedShippingFee;
+      }
+      const verifiedTotal = Math.max(
+        1,
+        verifiedSubtotal + verifiedShippingFee - verifiedCouponDiscount
+      );
 
       const shippingInfo = {
         fullName: fullName.trim(),
@@ -178,13 +222,13 @@ export default function CheckoutPage() {
 
       // Save to Firestore top-level `orders` collection
       await setDoc(doc(db, "orders", orderReference), {
-        userId: user ? user.uid : null,
+        userId: user.uid,
         orderReference,
         items: orderItems,
-        subtotal,
-        shippingFee,
-        discountAmount: couponDiscount,
-        totalAmount: estimatedTotal,
+        subtotal: verifiedSubtotal,
+        shippingFee: verifiedShippingFee,
+        discountAmount: verifiedCouponDiscount,
+        totalAmount: verifiedTotal,
         couponCode: codeUp || "",
         paymentMethod,
         paymentStatus: paymentMethod === "cod" ? "unpaid" : "pending_verification",
@@ -194,43 +238,40 @@ export default function CheckoutPage() {
         updatedAt: serverTimestamp(),
       });
 
-      // If signed in with Gmail, also save to user's order history & update profile
-      if (user) {
-        await setDoc(doc(db, "users", user.uid, "orders", orderReference), {
-          orderReference,
-          items: orderItems,
-          subtotal,
-          shippingFee,
-          discountAmount: couponDiscount,
-          totalAmount: estimatedTotal,
-          paymentMethod,
-          orderStatus: "pending",
-          shippingInfo,
-          createdAt: createdIso,
-        });
+      await setDoc(doc(db, "users", user.uid, "orders", orderReference), {
+        orderReference,
+        items: orderItems,
+        subtotal: verifiedSubtotal,
+        shippingFee: verifiedShippingFee,
+        discountAmount: verifiedCouponDiscount,
+        totalAmount: verifiedTotal,
+        paymentMethod,
+        orderStatus: "pending",
+        shippingInfo,
+        createdAt: createdIso,
+      });
 
-        await saveUserProfile({
-          displayName: fullName.trim(),
-          phone: phone.trim(),
-          district,
-          address: address.trim(),
-          notes: notes.trim(),
-        });
-      }
+      await saveUserProfile({
+        displayName: fullName.trim(),
+        phone: phone.trim(),
+        district,
+        address: address.trim(),
+        notes: notes.trim(),
+      });
 
       setConfirmedOrder({
         orderReference,
-        totalAmount: estimatedTotal,
-        subtotal,
-        shippingFee,
-        discountAmount: couponDiscount,
-        createdAt: new Date().toISOString(),
+        totalAmount: verifiedTotal,
+        subtotal: verifiedSubtotal,
+        shippingFee: verifiedShippingFee,
+        discountAmount: verifiedCouponDiscount,
+        createdAt: createdIso,
         customerName: fullName.trim(),
         customerPhone: phone.trim(),
         customerAddress: address.trim(),
         district,
         paymentMethod,
-        items: cart.map((item) => ({
+        items: orderItems.map((item) => ({
           name: item.name,
           quantity: item.quantity,
           price: item.price,
