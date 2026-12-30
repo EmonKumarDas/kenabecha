@@ -146,13 +146,41 @@ export default function OrderInvoice({
       : paymentMethod.toUpperCase();
 
   const billedLocation = [district, customerAddress].filter(Boolean).join(", ");
+  const invoiceSheetRef = React.useRef<HTMLDivElement>(null);
+
+  const handlePrintInvoice = () => {
+    const sheet = invoiceSheetRef.current;
+    if (!sheet) {
+      window.print();
+      return;
+    }
+
+    const existing = document.getElementById("kb-print-root");
+    if (existing) existing.remove();
+
+    const printRoot = document.createElement("div");
+    printRoot.id = "kb-print-root";
+    printRoot.style.display = "none";
+    const clone = sheet.cloneNode(true) as HTMLElement;
+    printRoot.appendChild(clone);
+    document.body.appendChild(printRoot);
+    document.body.classList.add("kb-printing-invoice");
+
+    const cleanup = () => {
+      document.body.classList.remove("kb-printing-invoice");
+      printRoot.remove();
+    };
+
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+  };
 
   return (
     <div className="space-y-3">
       <div className="flex justify-end print:hidden">
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={handlePrintInvoice}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#114021] hover:bg-[#2a7221] text-white text-xs font-bold shadow-xs transition cursor-pointer"
         >
           <Printer className="w-4 h-4" />
@@ -160,7 +188,10 @@ export default function OrderInvoice({
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-stone-200 shadow-md p-6 sm:p-10 text-stone-800 print:shadow-none print:border-0 print:p-4">
+      <div
+        ref={invoiceSheetRef}
+        className="bg-white rounded-2xl border border-stone-200 shadow-md p-6 sm:p-10 text-stone-800 print:shadow-none print:border-0 print:p-4"
+      >
         {/* Header Logo & Title */}
         <div className="text-center space-y-1 pb-6 border-b border-stone-200">
           {/* eslint-disable-next-line @next/next/no-img-element */}

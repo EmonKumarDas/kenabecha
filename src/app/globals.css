@@ -104,10 +104,27 @@ body {
 }
 
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   body {
     background: white !important;
   }
+  body.kb-printing-invoice > *:not(#kb-print-root) {
+    display: none !important;
+  }
+  #kb-print-root {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
   header, footer, nav, .print-hidden {
     display: none !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
   }
 }
