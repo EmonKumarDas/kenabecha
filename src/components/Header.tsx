@@ -150,7 +150,7 @@ export default function Header() {
                 <Zap className="w-3 h-3 fill-white" />
                 {storeSettings.announcementBadge}
               </span>
-              <span className="truncate font-medium">
+              <span className="hidden sm:inline truncate font-medium">
                 {storeSettings.announcementText}
               </span>
               <span className="hidden xl:inline text-emerald-700">|</span>

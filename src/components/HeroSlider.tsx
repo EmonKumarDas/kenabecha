@@ -130,7 +130,7 @@ export default function HeroSlider() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Main Forest-Green & Terracotta Hero Banner */}
         <div
-          className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#092914] via-[#114021] to-[#2c2511] text-white p-6 sm:p-10 flex flex-col justify-between min-h-[360px] sm:min-h-[420px] shadow-lg border border-[#1d542f]"
+          className="lg:col-span-8 relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-br from-[#092914] via-[#114021] to-[#2c2511] text-white p-5 sm:p-10 flex flex-col justify-between min-h-0 sm:min-h-[420px] shadow-lg border border-[#1d542f]"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
@@ -144,7 +144,7 @@ export default function HeroSlider() {
                 <span>{currentSlide.badge_text || "OFFICIAL STAR TECH CATALOG"}</span>
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-[1.15] whitespace-pre-line">
+              <h1 className="text-xl sm:text-4xl font-black tracking-tight leading-[1.18] whitespace-pre-line">
                 {currentSlide.title}
               </h1>
 
@@ -154,10 +154,10 @@ export default function HeroSlider() {
                 </p>
               )}
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <Link
                   href={currentSlide.cta_link || "/shop"}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#9a4615] to-[#e06312] hover:from-[#7f3810] hover:to-[#c2500c] text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg transition"
+                  className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#9a4615] to-[#e06312] hover:from-[#7f3810] hover:to-[#c2500c] text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg transition"
                 >
                   <span>{currentSlide.cta_text || "Shop Now"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -165,7 +165,7 @@ export default function HeroSlider() {
                 {currentSlide.cta2_text && (
                   <Link
                     href={currentSlide.cta2_link || "/shop"}
-                    className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition"
+                    className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition"
                   >
                     {currentSlide.cta2_text}
                   </Link>
@@ -174,7 +174,7 @@ export default function HeroSlider() {
             </div>
 
             <div className="md:col-span-5 flex justify-center">
-              <div className="relative w-52 h-52 sm:w-64 sm:h-64 rounded-2xl bg-white p-4 shadow-2xl flex items-center justify-center border-4 border-white/20">
+              <div className="relative w-40 h-40 sm:w-64 sm:h-64 rounded-2xl bg-white p-3 sm:p-4 shadow-2xl flex items-center justify-center border-4 border-white/20">
                 <TechImage
                   src={currentSlide.image_url}
                   alt={currentSlide.title}

@@ -196,10 +196,12 @@ function ProductViewContent() {
 
       <div className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-8 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 space-y-4">
-          <div className="relative aspect-square w-full rounded-2xl border border-stone-100 bg-white p-6 flex items-center justify-center">
-            <span className="absolute top-4 left-4 bg-[#9a4615] text-white text-xs font-black px-3 py-1 rounded-full shadow-xs">
-              -{percent}% OFF
-            </span>
+          <div className="relative aspect-square w-full rounded-2xl border border-stone-100 bg-white p-4 sm:p-6 flex items-center justify-center">
+            {savedAmount > 0 && percent > 0 && (
+              <span className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-[#9a4615] text-white text-xs font-black px-3 py-1 rounded-full shadow-xs">
+                -{percent}% OFF
+              </span>
+            )}
             <div className="w-full h-full max-w-[380px] max-h-[380px] flex items-center justify-center">
               <TechImage
                 src={selectedImage || product.image_url}

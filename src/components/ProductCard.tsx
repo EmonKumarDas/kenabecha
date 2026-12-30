@@ -107,7 +107,7 @@ export default function ProductCard({
       {/* Product Image */}
       <Link
         href={`/product?slug=${encodeURIComponent(product.slug)}`}
-        className="block relative aspect-square w-full p-4 sm:p-5 bg-white flex items-center justify-center overflow-hidden"
+        className="block relative aspect-square w-full p-3 sm:p-5 bg-white flex items-center justify-center overflow-hidden"
       >
         <div className="w-full h-full flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
           <TechImage src={product.image_url} alt={product.name} />
@@ -123,7 +123,7 @@ export default function ProductCard({
       </Link>
 
       {/* Content & Specs */}
-      <div className="px-3.5 sm:px-4 pb-3.5 sm:pb-4 flex-1 flex flex-col justify-between border-t border-stone-100 pt-3">
+      <div className="px-2.5 sm:px-4 pb-3 sm:pb-4 flex-1 flex flex-col justify-between border-t border-stone-100 pt-2.5 sm:pt-3">
         <div>
           <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">
             <span className="text-[#2a7221] truncate">
@@ -144,7 +144,7 @@ export default function ProductCard({
           </Link>
 
           {!compact && features.length > 0 && (
-            <ul className="mt-2 space-y-0.5 text-[11px] text-stone-500 border-t border-stone-100 pt-2">
+            <ul className="hidden sm:block mt-2 space-y-0.5 text-[11px] text-stone-500 border-t border-stone-100 pt-2">
               {features.slice(0, 2).map((feat, idx) => (
                 <li key={idx} className="truncate flex items-center gap-1.5">
                   <span className="w-1 h-1 rounded-full bg-[#2a7221]/60 shrink-0" />
@@ -168,7 +168,7 @@ export default function ProductCard({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="flex flex-col sm:grid sm:grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={handleBuyNow}
