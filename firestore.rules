@@ -76,6 +76,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in ['emondas457@gmail.com', 'kenabechactg@gmail.com'];
+    }
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
@@ -224,35 +234,48 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // User profiles (contains PII — owner-only access, no deletes)
+    // User profiles (contains PII — owner-only access, admin read/update/delete)
     match /users/{userId} {
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
-      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data) && isCreatedAtImmutable();
-      allow delete: if false;
+      allow update: if (isOwner(userId) && isValidUserProfile(request.resource.data) && isCreatedAtImmutable()) || isAdmin();
+      allow delete: if isAdmin();
 
-      // User order history subcollection (owner read/create only; immutable from client)
+      // User order history subcollection (owner read/create; admin read/update/delete)
       match /orders/{orderId} {
-        allow read: if isOwner(userId);
+        allow read: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && isValidUserOrder(request.resource.data);
-        allow update, delete: if false;
+        allow update, delete: if isAdmin();
       }
     }
 
-    // Top-level orders collection (authenticated or guest create; owner-only read; immutable from client)
+    // Top-level orders collection (authenticated or guest create; owner-only read; admin read/update/delete)
     match /orders/{orderId} {
-      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
       allow create: if (
           (isAuthenticated() && request.resource.data.userId == request.auth.uid) ||
           (request.auth == null && request.resource.data.userId == null)
         ) && isValidOrder(request.resource.data);
-      allow update, delete: if false;
+      allow update, delete: if isAdmin();
     }
 
-    // Contact form submissions (write-only create from client; no client reads/updates/deletes)
-    match /contact_messages/{msgId} {
+    // Contact form submissions (public create; admin read/update/delete)
+    match /contact_messages/{messageId} {
+      allow read: if isAdmin();
       allow create: if isValidContactMessage(request.resource.data);
-      allow read, update, delete: if false;
+      allow update, delete: if isAdmin();
+    }
+
+    // Live product price/stock overrides (public read for storefront; admin write)
+    match /product_overrides/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Site-wide settings: announcement, contact, delivery, hero (public read for storefront; admin write)
+    match /site_settings/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
     }
 
     // Default deny all other paths

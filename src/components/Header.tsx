@@ -21,12 +21,18 @@ import {
   User,
   LogOut,
   ShoppingBag,
+  Shield,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { Category, Product } from "@/lib/types";
 import { formatBDT, getSavingsInfo, parseSubcategories } from "@/lib/format";
 import { loadCategories, loadCatalog, smartSearchProducts } from "@/lib/catalogClient";
+import {
+  DEFAULT_STOREFRONT_SETTINGS,
+  loadStorefrontSettings,
+  StorefrontSettings,
+} from "@/lib/siteSettings";
 import BrandLogo from "./BrandLogo";
 import CategoryIcon from "./CategoryIcon";
 import TechImage from "./TechImage";
@@ -34,10 +40,13 @@ import TechImage from "./TechImage";
 export default function Header() {
   const router = useRouter();
   const { itemCount, subtotal, setIsCartOpen } = useCart();
-  const { user, profile, loading: authLoading, signInWithGoogle, logout } = useAuth();
+  const { user, profile, loading: authLoading, isAdmin, signInWithGoogle, logout } = useAuth();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [totalProducts, setTotalProducts] = useState<number>(11029);
+  const [storeSettings, setStoreSettings] = useState<StorefrontSettings>(
+    DEFAULT_STOREFRONT_SETTINGS
+  );
   const [activeMegaCat, setActiveMegaCat] = useState<Category | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -59,6 +68,7 @@ export default function Header() {
       if (data.categories.length > 0) setCategories(data.categories);
       if (data.totalProducts) setTotalProducts(data.totalProducts);
     });
+    loadStorefrontSettings().then((s) => setStoreSettings(s));
   }, []);
 
   // Smart Search across full 11,029+ catalog
@@ -132,49 +142,51 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 w-full shadow-sm">
       {/* ─── 1. Top Forest-Green Promo Bar ─── */}
-      <div className="bg-[#092914] text-emerald-100 text-[11px] border-b border-[#194d29]">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <span className="inline-flex items-center gap-1 font-black text-white bg-gradient-to-r from-[#9a4615] to-[#e06312] px-2.5 py-0.5 rounded text-[10px] tracking-wide shrink-0 shadow-xs">
-              <Zap className="w-3 h-3 fill-white" />
-              OFFICIAL TECH STORE
-            </span>
-            <span className="truncate font-medium">
-              All {totalProducts.toLocaleString("en-IN")}+ Star Tech products in stock at official prices!
-            </span>
-            <span className="hidden xl:inline text-emerald-700">|</span>
-            <span className="hidden xl:inline-flex items-center gap-1.5 text-amber-300 font-semibold shrink-0">
-              <Truck className="w-3.5 h-3.5" />
-              Free nationwide delivery over ৳1,500
-            </span>
-          </div>
+      {storeSettings.showAnnouncement && (
+        <div className="bg-[#092914] text-emerald-100 text-[11px] border-b border-[#194d29]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 overflow-hidden">
+              <span className="inline-flex items-center gap-1 font-black text-white bg-gradient-to-r from-[#9a4615] to-[#e06312] px-2.5 py-0.5 rounded text-[10px] tracking-wide shrink-0 shadow-xs">
+                <Zap className="w-3 h-3 fill-white" />
+                {storeSettings.announcementBadge}
+              </span>
+              <span className="truncate font-medium">
+                {storeSettings.announcementText}
+              </span>
+              <span className="hidden xl:inline text-emerald-700">|</span>
+              <span className="hidden xl:inline-flex items-center gap-1.5 text-amber-300 font-semibold shrink-0">
+                <Truck className="w-3.5 h-3.5" />
+                Free nationwide delivery over {formatBDT(storeSettings.freeShippingThreshold)}
+              </span>
+            </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <Link
-              href="/track-order"
-              className="hover:text-amber-300 transition-colors flex items-center gap-1 font-semibold"
-            >
-              <PackageCheck className="w-3.5 h-3.5 text-[#f5820d]" />
-              <span>Track Order</span>
-            </Link>
-            <span className="text-emerald-800 hidden sm:inline">|</span>
-            <a
-              href="tel:+8801577742782"
-              className="hidden sm:flex hover:text-amber-300 transition-colors items-center gap-1 font-semibold"
-            >
-              <PhoneCall className="w-3 h-3 text-[#f5820d]" />
-              <span>01577742782</span>
-            </a>
-            <span className="text-emerald-800 hidden md:inline">|</span>
-            <Link
-              href="/contact"
-              className="hidden md:inline hover:text-amber-300 transition-colors font-medium"
-            >
-              Support
-            </Link>
+            <div className="flex items-center gap-4 shrink-0">
+              <Link
+                href="/track-order"
+                className="hover:text-amber-300 transition-colors flex items-center gap-1 font-semibold"
+              >
+                <PackageCheck className="w-3.5 h-3.5 text-[#f5820d]" />
+                <span>Track Order</span>
+              </Link>
+              <span className="text-emerald-800 hidden sm:inline">|</span>
+              <a
+                href={`tel:+88${storeSettings.phonePrimary.replace(/\D/g, "")}`}
+                className="hidden sm:flex hover:text-amber-300 transition-colors items-center gap-1 font-semibold"
+              >
+                <PhoneCall className="w-3 h-3 text-[#f5820d]" />
+                <span>{storeSettings.phonePrimary}</span>
+              </a>
+              <span className="text-emerald-800 hidden md:inline">|</span>
+              <Link
+                href="/contact"
+                className="hidden md:inline hover:text-amber-300 transition-colors font-medium"
+              >
+                Support
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ─── 2. Main Crisp White Header Bar ─── */}
       <div className="bg-white text-stone-900 border-b border-stone-200/80">
@@ -288,9 +300,11 @@ export default function Header() {
                               <div className="text-sm font-black text-[#9a4615]">
                                 {formatBDT(discountedPrice)}
                               </div>
-                              <div className="text-[11px] text-stone-400 line-through">
-                                {formatBDT(originalPrice)}
-                              </div>
+                              {originalPrice > discountedPrice && (
+                                <div className="text-[11px] text-stone-400 line-through">
+                                  {formatBDT(originalPrice)}
+                                </div>
+                              )}
                             </div>
                           </Link>
                         );
@@ -374,6 +388,16 @@ export default function Header() {
                             <Sparkles className="w-4 h-4 text-[#9a4615]" />
                             <span>Saved Checkout</span>
                           </Link>
+                          {isAdmin && (
+                            <Link
+                              href="/admin"
+                              onClick={() => setUserMenuOpen(false)}
+                              className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-emerald-50 text-[#114021] hover:bg-[#114021] hover:text-white font-bold transition"
+                            >
+                              <Shield className="w-4 h-4" />
+                              <span>Admin Panel</span>
+                            </Link>
+                          )}
                           <button
                             type="button"
                             onClick={() => {

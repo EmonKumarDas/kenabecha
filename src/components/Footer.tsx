@@ -63,28 +63,30 @@ const trustHighlights = [
   },
 ];
 
+import {
+  loadStorefrontSettings,
+  DEFAULT_STOREFRONT_SETTINGS,
+} from "@/lib/siteSettings";
+
 export default function Footer() {
   const [siteInfo, setSiteInfo] = React.useState({
-    contact_address: "Multiplan Center, New Elephant Road, Dhaka-1205, Bangladesh",
-    contact_phone: "01577742782, +966539110196, 01834990022",
-    contact_email: "kenabechactg@gmail.com",
+    contact_address: DEFAULT_STOREFRONT_SETTINGS.address,
+    contact_phone: DEFAULT_STOREFRONT_SETTINGS.phonesText,
+    contact_email: DEFAULT_STOREFRONT_SETTINGS.email,
     business_hours: "Everyday: 10:00 AM – 9:00 PM",
-    footer_tagline:
-      "Bangladesh's trusted online destination for authentic laptops, desktops, PC components, monitors, smartphones, and electronics — featuring the complete Star Tech catalog.",
+    footer_tagline: DEFAULT_STOREFRONT_SETTINGS.footerTagline,
   });
 
   React.useEffect(() => {
-    fetch("/api/site-info")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.info) {
-          setSiteInfo((prev) => ({
-            ...prev,
-            ...data.info,
-          }));
-        }
-      })
-      .catch(() => {});
+    loadStorefrontSettings().then((s) => {
+      setSiteInfo((prev) => ({
+        ...prev,
+        contact_address: s.address || prev.contact_address,
+        contact_phone: s.phonesText || prev.contact_phone,
+        contact_email: s.email || prev.contact_email,
+        footer_tagline: s.footerTagline || prev.footer_tagline,
+      }));
+    });
   }, []);
 
   return (

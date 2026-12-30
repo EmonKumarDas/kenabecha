@@ -1,4 +1,5 @@
 import { Category, Product } from "./types";
+import { fetchAllProductOverrides, ProductOverride } from "./siteSettings";
 
 interface CompactProduct {
   id: string;
@@ -21,6 +22,15 @@ interface CompactProduct {
 
 let cachedCatalog: Product[] | null = null;
 let catalogPromise: Promise<Product[]> | null = null;
+let cachedRawCatalog: Product[] | null = null;
+let rawCatalogPromise: Promise<Product[]> | null = null;
+
+export function invalidateCatalogCache() {
+  cachedCatalog = null;
+  catalogPromise = null;
+  cachedRawCatalog = null;
+  rawCatalogPromise = null;
+}
 
 let cachedCategoriesData: { categories: Category[]; totalProducts: number } | null = null;
 let categoriesPromise: Promise<{ categories: Category[]; totalProducts: number }> | null = null;
@@ -68,13 +78,43 @@ export async function loadCategories(): Promise<{
   return categoriesPromise;
 }
 
+function applyOverride(p: Product, ov?: ProductOverride): Product {
+  if (!ov) return p;
+  return {
+    ...p,
+    ...(typeof ov.price === "number" ? { price: ov.price } : {}),
+    ...(ov.compare_price !== undefined ? { compare_price: ov.compare_price } : {}),
+    ...(typeof ov.stock === "number" ? { stock: ov.stock } : {}),
+    ...(typeof ov.is_featured === "number" ? { is_featured: ov.is_featured } : {}),
+    ...(typeof ov.is_published === "number" ? { is_published: ov.is_published } : {}),
+    ...(ov.name ? { name: ov.name } : {}),
+  };
+}
+
+export async function loadRawCatalog(): Promise<Product[]> {
+  if (cachedRawCatalog) return cachedRawCatalog;
+  if (!rawCatalogPromise) {
+    rawCatalogPromise = Promise.all([
+      fetch("/data/catalog.json").then((r) => r.json() as Promise<CompactProduct[]>),
+      fetchAllProductOverrides(),
+    ])
+      .then(([rows, overrides]) => {
+        cachedRawCatalog = rows.map((row) =>
+          applyOverride(expandProduct(row), overrides[row.id])
+        );
+        return cachedRawCatalog;
+      })
+      .catch(() => []);
+  }
+  return rawCatalogPromise;
+}
+
 export async function loadCatalog(): Promise<Product[]> {
   if (cachedCatalog) return cachedCatalog;
   if (!catalogPromise) {
-    catalogPromise = fetch("/data/catalog.json")
-      .then((r) => r.json())
-      .then((rows: CompactProduct[]) => {
-        cachedCatalog = rows.map(expandProduct);
+    catalogPromise = loadRawCatalog()
+      .then((rows) => {
+        cachedCatalog = rows.filter((p) => p.is_published !== 0);
         return cachedCatalog;
       })
       .catch(() => []);

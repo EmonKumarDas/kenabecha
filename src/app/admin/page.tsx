@@ -1,0 +1,1340 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  Sliders,
+  Users,
+  Search,
+  Save,
+  RotateCcw,
+  Shield,
+  ShieldAlert,
+  LogOut,
+  ExternalLink,
+  CheckCircle2,
+  Loader2,
+  Printer,
+  Trash2,
+  X,
+  TrendingUp,
+  Clock,
+  Tag,
+} from "lucide-react";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/context/AuthContext";
+import { Category, Product } from "@/lib/types";
+import {
+  invalidateCatalogCache,
+  loadCategories,
+  loadRawCatalog,
+  smartSearchProducts,
+} from "@/lib/catalogClient";
+import {
+  DEFAULT_STOREFRONT_SETTINGS,
+  fetchAllProductOverrides,
+  invalidateSettingsCache,
+  loadStorefrontSettings,
+  ProductOverride,
+  removeProductOverride,
+  saveProductOverride,
+  saveStorefrontSettings,
+  StorefrontSettings,
+} from "@/lib/siteSettings";
+import { formatBDT } from "@/lib/format";
+import TechImage from "@/components/TechImage";
+import OrderInvoice from "@/components/OrderInvoice";
+
+type AdminTab = "overview" | "products" | "orders" | "storefront" | "customers";
+
+interface AdminOrderRecord {
+  id: string;
+  orderReference: string;
+  userId?: string | null;
+  customerName: string;
+  customerEmail?: string;
+  customerPhone: string;
+  customerAddress?: string;
+  district?: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  orderStatus?: string;
+  status?: string;
+  courierTracking?: string;
+  subtotal?: number;
+  shippingFee?: number;
+  totalAmount: number;
+  createdAt?: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    price: number;
+    sku?: string;
+  }>;
+}
+
+interface AdminCustomerRecord {
+  id: string;
+  displayName?: string;
+  email?: string;
+  phone?: string;
+  district?: string;
+  address?: string;
+}
+
+interface AdminMessageRecord {
+  id: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  subject?: string;
+  message?: string;
+  createdAt?: string;
+}
+
+interface DraftProductEdit {
+  price: string;
+  compare_price: string;
+  stock: string;
+  is_featured: boolean;
+  is_published: boolean;
+}
+
+export default function AdminPanelPage() {
+  const { user, loading: authLoading, isAdmin, signInWithGoogle, logout } = useAuth();
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Catalog & Overrides
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [overrides, setOverrides] = useState<Record<string, ProductOverride>>({});
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [productQuery, setProductQuery] = useState("");
+  const [productCat, setProductCat] = useState("all");
+  const [modifiedOnly, setModifiedOnly] = useState(false);
+  const [draftEdits, setDraftEdits] = useState<Record<string, DraftProductEdit>>({});
+  const [savingProductId, setSavingProductId] = useState<string | null>(null);
+
+  // Orders
+  const [orders, setOrders] = useState<AdminOrderRecord[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
+  const [invoiceOrder, setInvoiceOrder] = useState<AdminOrderRecord | null>(null);
+
+  // Storefront Settings
+  const [settings, setSettings] = useState<StorefrontSettings>(
+    DEFAULT_STOREFRONT_SETTINGS
+  );
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  // Customers & Messages
+  const [customers, setCustomers] = useState<AdminCustomerRecord[]>([]);
+  const [messages, setMessages] = useState<AdminMessageRecord[]>([]);
+  const [loadingPeople, setLoadingPeople] = useState(false);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3200);
+  };
+
+  useEffect(() => {
+    if (!isAdmin) return;
+
+    setLoadingCatalog(true);
+    Promise.all([loadRawCatalog(), loadCategories(), fetchAllProductOverrides()])
+      .then(([prods, cats, ovs]) => {
+        setProducts(prods);
+        setCategories(cats.categories || []);
+        setOverrides(ovs);
+      })
+      .finally(() => setLoadingCatalog(false));
+
+    loadStorefrontSettings().then((s) => setSettings(s));
+
+    setLoadingOrders(true);
+    getDocs(query(collection(db, "orders"), orderBy("createdAt", "desc")))
+      .then((snap) => {
+        const list: AdminOrderRecord[] = [];
+        snap.forEach((d) => {
+          list.push({ id: d.id, ...(d.data() as Omit<AdminOrderRecord, "id">) });
+        });
+        setOrders(list);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingOrders(false));
+
+    setLoadingPeople(true);
+    Promise.all([
+      getDocs(collection(db, "users")),
+      getDocs(query(collection(db, "contact_messages"), orderBy("createdAt", "desc"))),
+    ])
+      .then(([uSnap, mSnap]) => {
+        const uList: AdminCustomerRecord[] = [];
+        uSnap.forEach((d) =>
+          uList.push({ id: d.id, ...(d.data() as Omit<AdminCustomerRecord, "id">) })
+        );
+        setCustomers(uList);
+
+        const mList: AdminMessageRecord[] = [];
+        mSnap.forEach((d) =>
+          mList.push({ id: d.id, ...(d.data() as Omit<AdminMessageRecord, "id">) })
+        );
+        setMessages(mList);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingPeople(false));
+  }, [isAdmin]);
+
+  const filteredProducts = useMemo(() => {
+    let base = products;
+    if (productCat !== "all") {
+      base = base.filter((p) => p.category_slug === productCat);
+    }
+    if (modifiedOnly) {
+      base = base.filter((p) => Boolean(overrides[p.id]));
+    }
+    if (productQuery.trim()) {
+      return smartSearchProducts(base, productQuery)
+        .slice(0, 60)
+        .map((r) => r.product);
+    }
+    return base.slice(0, 40);
+  }, [products, productCat, modifiedOnly, overrides, productQuery]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((ord) => {
+      const st = (ord.orderStatus || ord.status || "Pending").toLowerCase();
+      if (orderStatusFilter !== "all" && st !== orderStatusFilter.toLowerCase()) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (ord.orderReference || "").toLowerCase().includes(q) ||
+        (ord.customerName || "").toLowerCase().includes(q) ||
+        (ord.customerPhone || "").toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderSearch, orderStatusFilter]);
+
+  const totalRevenue = useMemo(
+    () =>
+      orders
+        .filter((o) => (o.orderStatus || o.status || "").toLowerCase() !== "cancelled")
+        .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0),
+    [orders]
+  );
+
+  const pendingOrdersCount = useMemo(
+    () =>
+      orders.filter(
+        (o) => (o.orderStatus || o.status || "pending").toLowerCase() === "pending"
+      ).length,
+    [orders]
+  );
+
+  const getDraft = (p: Product): DraftProductEdit => {
+    return (
+      draftEdits[p.id] || {
+        price: String(p.price),
+        compare_price: p.compare_price ? String(p.compare_price) : "",
+        stock: String(p.stock),
+        is_featured: Boolean(p.is_featured),
+        is_published: p.is_published !== 0,
+      }
+    );
+  };
+
+  const updateDraft = (p: Product, patch: Partial<DraftProductEdit>) => {
+    const current = getDraft(p);
+    setDraftEdits((prev) => ({
+      ...prev,
+      [p.id]: { ...current, ...patch },
+    }));
+  };
+
+  const handleSaveProduct = async (p: Product) => {
+    if (!user?.email) return;
+    const d = getDraft(p);
+    const parsedPrice = Math.max(0, Math.round(Number(d.price) || 0));
+    const parsedCompare = d.compare_price.trim()
+      ? Math.max(0, Math.round(Number(d.compare_price) || 0))
+      : null;
+    const parsedStock = Math.max(0, Math.round(Number(d.stock) || 0));
+
+    setSavingProductId(p.id);
+    try {
+      const ov: ProductOverride = {
+        id: p.id,
+        price: parsedPrice,
+        compare_price: parsedCompare,
+        stock: parsedStock,
+        is_featured: d.is_featured ? 1 : 0,
+        is_published: d.is_published ? 1 : 0,
+      };
+      await saveProductOverride(ov, user.email);
+      invalidateCatalogCache();
+      setOverrides((prev) => ({ ...prev, [p.id]: ov }));
+      setProducts((prev) =>
+        prev.map((item) =>
+          item.id === p.id
+            ? {
+                ...item,
+                price: parsedPrice,
+                compare_price: parsedCompare,
+                stock: parsedStock,
+                is_featured: d.is_featured ? 1 : 0,
+                is_published: d.is_published ? 1 : 0,
+              }
+            : item
+        )
+      );
+      showToast(`Saved live price & stock for "${p.name.slice(0, 32)}..."`);
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to save product override. Check Firestore rules.");
+    } finally {
+      setSavingProductId(null);
+    }
+  };
+
+  const handleResetProduct = async (p: Product) => {
+    setSavingProductId(p.id);
+    try {
+      await removeProductOverride(p.id);
+      invalidateCatalogCache();
+      const fresh = await loadRawCatalog();
+      setProducts(fresh);
+      setOverrides((prev) => {
+        const next = { ...prev };
+        delete next[p.id];
+        return next;
+      });
+      setDraftEdits((prev) => {
+        const next = { ...prev };
+        delete next[p.id];
+        return next;
+      });
+      showToast("Product reset to default catalog price.");
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to reset product override.");
+    } finally {
+      setSavingProductId(null);
+    }
+  };
+
+  const handleUpdateOrder = async (
+    ord: AdminOrderRecord,
+    updates: { orderStatus?: string; paymentStatus?: string; courierTracking?: string }
+  ) => {
+    setSavingOrderId(ord.id);
+    try {
+      const payload = {
+        ...(updates.orderStatus
+          ? { orderStatus: updates.orderStatus, status: updates.orderStatus }
+          : {}),
+        ...(updates.paymentStatus ? { paymentStatus: updates.paymentStatus } : {}),
+        ...(updates.courierTracking !== undefined
+          ? { courierTracking: updates.courierTracking }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      };
+      await updateDoc(doc(db, "orders", ord.id), payload);
+      if (ord.userId) {
+        await updateDoc(
+          doc(db, "users", ord.userId, "orders", ord.id),
+          payload
+        ).catch(() => {});
+      }
+      setOrders((prev) =>
+        prev.map((o) => (o.id === ord.id ? { ...o, ...payload } : o))
+      );
+      showToast(`Order ${ord.orderReference} updated.`);
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to update order.");
+    } finally {
+      setSavingOrderId(null);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.email) return;
+    setSavingSettings(true);
+    try {
+      const saved = await saveStorefrontSettings(settings, user.email);
+      invalidateSettingsCache();
+      setSettings(saved);
+      showToast("Storefront settings published live to Firestore!");
+    } catch (err) {
+      console.error(err);
+      showToast("Failed to save storefront settings.");
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleDeleteMessage = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, "contact_messages", id));
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+      showToast("Message deleted.");
+    } catch {
+      showToast("Failed to delete message.");
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#faf8f4] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[#114021] animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#092914] via-[#114021] to-[#1d2e1e] flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl p-8 sm:p-10 max-w-md w-full shadow-2xl border border-stone-200 text-center space-y-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/Logo.png"
+            alt="Kenabecha"
+            className="h-11 w-auto mx-auto object-contain"
+          />
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#114021] text-[11px] font-black uppercase tracking-wider border border-emerald-200">
+              <Shield className="w-3.5 h-3.5" />
+              Secure Admin Portal
+            </span>
+            <h1 className="text-2xl font-black text-stone-900">
+              Kenabecha Admin Console
+            </h1>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Sign in with an authorized Administrator Gmail account to manage live product prices, orders, invoices, and storefront settings.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => signInWithGoogle().catch(() => {})}
+            className="w-full py-3.5 px-6 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white font-black text-sm shadow-lg transition cursor-pointer"
+          >
+            Sign in with Admin Gmail
+          </button>
+          <Link
+            href="/"
+            className="inline-block text-xs font-bold text-stone-500 hover:text-[#114021]"
+          >
+            ← Back to Storefront
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#faf8f4] flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-xl border border-rose-200 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-8 h-8" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-black text-stone-900">Access Denied</h1>
+            <p className="text-xs text-stone-600">
+              Signed in as <strong>{user.email}</strong>. This account does not have Administrator permissions in Firebase Security Rules.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Switch Account
+            </button>
+            <Link
+              href="/"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold text-center"
+            >
+              Storefront
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#faf8f4] flex flex-col lg:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full lg:w-64 bg-[#092914] text-white flex flex-col shrink-0 border-b lg:border-b-0 lg:border-r border-[#194d29] print:hidden">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between lg:block space-y-0 lg:space-y-3">
+          <Link href="/" className="inline-block bg-white px-3 py-1.5 rounded-xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/Logo.png" alt="Kenabecha" className="h-7 w-auto" />
+          </Link>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#f5820d]">
+              Admin Control Center
+            </p>
+            <p className="text-xs text-emerald-100/80 truncate">{user.email}</p>
+          </div>
+        </div>
+
+        <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
+          {[
+            { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
+            { id: "products" as const, label: "Products & Pricing", icon: Package },
+            { id: "orders" as const, label: "Orders & Invoices", icon: ShoppingBag },
+            { id: "storefront" as const, label: "Storefront Control", icon: Sliders },
+            { id: "customers" as const, label: "Customers & Inbox", icon: Users },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  active
+                    ? "bg-gradient-to-r from-[#9a4615] to-[#d95d16] text-white shadow-sm"
+                    : "text-emerald-100/80 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto p-3 border-t border-white/10 hidden lg:flex flex-col gap-1.5">
+          <Link
+            href="/"
+            className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>View Live Storefront</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-rose-300 hover:bg-rose-500/20 text-xs font-bold transition cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-4 sm:p-8 max-w-[1400px] w-full mx-auto space-y-6">
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 bg-[#114021] text-white px-4 py-3 rounded-2xl shadow-2xl border border-emerald-400/30 flex items-center gap-2 text-xs font-bold print:hidden">
+            <CheckCircle2 className="w-4 h-4 text-[#f5820d]" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        {/* OVERVIEW TAB */}
+        {activeTab === "overview" && (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-black text-stone-900">
+                Executive Overview
+              </h1>
+              <p className="text-xs text-stone-500">
+                Live Firestore control over Kenabecha catalog, orders, and storefront.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-2xs">
+                <div className="flex items-center justify-between text-stone-400 text-xs font-bold">
+                  <span>TOTAL CATALOG</span>
+                  <Package className="w-4 h-4 text-[#114021]" />
+                </div>
+                <p className="text-2xl font-black text-stone-900 mt-2">
+                  {products.length.toLocaleString("en-IN")}
+                </p>
+                <p className="text-[11px] text-[#2a7221] font-semibold mt-1">
+                  {Object.keys(overrides).length} live price/stock overrides
+                </p>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-2xs">
+                <div className="flex items-center justify-between text-stone-400 text-xs font-bold">
+                  <span>TOTAL REVENUE</span>
+                  <TrendingUp className="w-4 h-4 text-[#9a4615]" />
+                </div>
+                <p className="text-2xl font-black text-[#9a4615] mt-2 price-num">
+                  {formatBDT(totalRevenue)}
+                </p>
+                <p className="text-[11px] text-stone-500 mt-1">
+                  Across {orders.length} total orders
+                </p>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-2xs">
+                <div className="flex items-center justify-between text-stone-400 text-xs font-bold">
+                  <span>PENDING ORDERS</span>
+                  <Clock className="w-4 h-4 text-amber-600" />
+                </div>
+                <p className="text-2xl font-black text-stone-900 mt-2">
+                  {pendingOrdersCount}
+                </p>
+                <p className="text-[11px] text-stone-500 mt-1">
+                  Awaiting confirmation
+                </p>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-2xs">
+                <div className="flex items-center justify-between text-stone-400 text-xs font-bold">
+                  <span>CUSTOMERS</span>
+                  <Users className="w-4 h-4 text-[#2a7221]" />
+                </div>
+                <p className="text-2xl font-black text-stone-900 mt-2">
+                  {customers.length}
+                </p>
+                <p className="text-[11px] text-stone-500 mt-1">
+                  {messages.length} contact inquiries
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-black text-stone-900">
+                  Recent Orders
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("orders")}
+                  className="text-xs font-bold text-[#9a4615] hover:underline cursor-pointer"
+                >
+                  Manage All Orders →
+                </button>
+              </div>
+
+              {orders.length === 0 ? (
+                <p className="text-xs text-stone-500 py-6 text-center">
+                  No orders in Firestore yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-stone-200 text-stone-400 uppercase text-[10px]">
+                        <th className="py-2 pr-4">Reference</th>
+                        <th className="py-2 pr-4">Customer</th>
+                        <th className="py-2 pr-4">Status</th>
+                        <th className="py-2 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {orders.slice(0, 6).map((o) => (
+                        <tr key={o.id}>
+                          <td className="py-2.5 pr-4 font-mono font-bold text-[#114021]">
+                            {o.orderReference}
+                          </td>
+                          <td className="py-2.5 pr-4">
+                            <p className="font-bold text-stone-900">{o.customerName}</p>
+                            <p className="text-[11px] text-stone-500">{o.customerPhone}</p>
+                          </td>
+                          <td className="py-2.5 pr-4">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-[#114021]">
+                              {o.orderStatus || o.status || "Pending"}
+                            </span>
+                          </td>
+                          <td className="py-2.5 text-right font-black text-[#9a4615] price-num">
+                            {formatBDT(o.totalAmount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* PRODUCTS & LIVE PRICING TAB */}
+        {activeTab === "products" && (
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-black text-stone-900">
+                  Products &amp; Live Price Control
+                </h1>
+                <p className="text-xs text-stone-500">
+                  Search any of the {products.length.toLocaleString("en-IN")}+ products and update price, compare price, stock, or visibility instantly.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-[#9a4615] text-xs font-extrabold">
+                <Tag className="w-3.5 h-3.5" />
+                {Object.keys(overrides).length} Live Overrides Active
+              </span>
+            </div>
+
+            {/* Search & Filters */}
+            <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col md:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={productQuery}
+                  onChange={(e) => setProductQuery(e.target.value)}
+                  placeholder="Smart search product name, SKU (e.g. ST-12651), brand, or model..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs focus:bg-white focus:border-[#114021] focus:outline-none"
+                />
+              </div>
+              <select
+                value={productCat}
+                onChange={(e) => setProductCat(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs font-bold text-stone-800"
+              >
+                <option value="all">All 18 Categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <label className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs font-bold text-stone-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={modifiedOnly}
+                  onChange={(e) => setModifiedOnly(e.target.checked)}
+                />
+                <span>Modified Only</span>
+              </label>
+            </div>
+
+            {loadingCatalog ? (
+              <div className="py-16 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-[#114021] mx-auto" />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredProducts.map((p) => {
+                  const d = getDraft(p);
+                  const isModified = Boolean(overrides[p.id]);
+                  const isSaving = savingProductId === p.id;
+                  return (
+                    <div
+                      key={p.id}
+                      className={`bg-white rounded-2xl border p-4 flex flex-col xl:flex-row xl:items-center gap-4 ${
+                        isModified ? "border-[#9a4615]/50 bg-orange-50/10" : "border-stone-200"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-12 h-12 rounded-xl bg-[#faf8f4] border border-stone-200 p-1 shrink-0">
+                          <TechImage src={p.image_url} alt={p.name} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold text-stone-400">
+                              {p.sku || p.id}
+                            </span>
+                            {isModified && (
+                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-[#9a4615]">
+                                Live Override
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-black text-stone-900 truncate">
+                            {p.name}
+                          </p>
+                          <p className="text-[11px] text-stone-500">
+                            {p.category_name} {p.brand ? `• ${p.brand}` : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-center shrink-0">
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-400 block">
+                            Price (৳)
+                          </label>
+                          <input
+                            type="number"
+                            value={d.price}
+                            onChange={(e) => updateDraft(p, { price: e.target.value })}
+                            className="w-28 px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs font-black text-[#9a4615] price-num"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-400 block">
+                            Compare (৳)
+                          </label>
+                          <input
+                            type="number"
+                            placeholder="Optional"
+                            value={d.compare_price}
+                            onChange={(e) =>
+                              updateDraft(p, { compare_price: e.target.value })
+                            }
+                            className="w-28 px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs text-stone-700 price-num"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-400 block">
+                            Stock
+                          </label>
+                          <input
+                            type="number"
+                            value={d.stock}
+                            onChange={(e) => updateDraft(p, { stock: e.target.value })}
+                            className="w-20 px-2.5 py-1.5 rounded-lg border border-stone-200 text-xs font-bold text-stone-800"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1 text-[11px] font-semibold text-stone-700">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={d.is_published}
+                              onChange={(e) =>
+                                updateDraft(p, { is_published: e.target.checked })
+                              }
+                            />
+                            <span>Visible</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={d.is_featured}
+                              onChange={(e) =>
+                                updateDraft(p, { is_featured: e.target.checked })
+                              }
+                            />
+                            <span>Featured</span>
+                          </label>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => handleSaveProduct(p)}
+                            className="px-3 py-2 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
+                          >
+                            {isSaving ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Save className="w-3.5 h-3.5" />
+                            )}
+                            <span>Save</span>
+                          </button>
+                          {isModified && (
+                            <button
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => handleResetProduct(p)}
+                              title="Reset to default price"
+                              className="p-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ORDERS & INVOICES TAB */}
+        {activeTab === "orders" && (
+          <div className="space-y-5">
+            <div>
+              <h1 className="text-2xl font-black text-stone-900">
+                Orders &amp; Invoices
+              </h1>
+              <p className="text-xs text-stone-500">
+                Manage order statuses, payment confirmation, courier tracking, and printable invoices.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Search by Order Reference (KB-...), customer name, or phone..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs focus:bg-white focus:border-[#114021] focus:outline-none"
+                />
+              </div>
+              <select
+                value={orderStatusFilter}
+                onChange={(e) => setOrderStatusFilter(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs font-bold text-stone-800"
+              >
+                <option value="all">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Processing">Processing</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            {loadingOrders ? (
+              <div className="py-16 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-[#114021] mx-auto" />
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
+                No matching orders found.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="bg-white rounded-2xl border border-stone-200 p-5 space-y-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
+                      <div>
+                        <span className="font-mono text-xs font-black bg-[#114021] text-white px-2.5 py-1 rounded-lg">
+                          {ord.orderReference}
+                        </span>
+                        <span className="ml-3 text-xs font-bold text-stone-900">
+                          {ord.customerName}
+                        </span>
+                        <span className="ml-2 text-xs text-stone-500">
+                          ({ord.customerPhone})
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-black text-[#9a4615] price-num">
+                          {formatBDT(ord.totalAmount)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceOrder(ord)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white text-xs font-bold transition cursor-pointer"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Invoice</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <label className="text-[10px] font-bold text-stone-400 uppercase block mb-1">
+                          Fulfillment Status
+                        </label>
+                        <select
+                          disabled={savingOrderId === ord.id}
+                          value={ord.orderStatus || ord.status || "Pending"}
+                          onChange={(e) =>
+                            handleUpdateOrder(ord, { orderStatus: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-[#faf8f4] font-bold text-stone-800"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Confirmed">Confirmed</option>
+                          <option value="Processing">Processing</option>
+                          <option value="Shipped">Shipped</option>
+                          <option value="Delivered">Delivered</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] font-bold text-stone-400 uppercase block mb-1">
+                          Payment Status
+                        </label>
+                        <select
+                          disabled={savingOrderId === ord.id}
+                          value={ord.paymentStatus || "Pending"}
+                          onChange={(e) =>
+                            handleUpdateOrder(ord, { paymentStatus: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-[#faf8f4] font-bold text-stone-800"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Paid">Paid</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] font-bold text-stone-400 uppercase block mb-1">
+                          Courier Tracking
+                        </label>
+                        <input
+                          type="text"
+                          defaultValue={ord.courierTracking || ""}
+                          placeholder="Enter tracking ID & press Enter"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              handleUpdateOrder(ord, {
+                                courierTracking: (e.target as HTMLInputElement).value,
+                              });
+                            }
+                          }}
+                          className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-[#faf8f4] text-stone-800"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* STOREFRONT CONTROL TAB */}
+        {activeTab === "storefront" && (
+          <form onSubmit={handleSaveSettings} className="space-y-6 max-w-4xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-black text-stone-900">
+                  Full Frontend Storefront Control
+                </h1>
+                <p className="text-xs text-stone-500">
+                  Update announcement bar, contact info, delivery fees, and hero banner live on kenabecha.online.
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="px-5 py-2.5 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white text-xs font-black inline-flex items-center gap-2 shadow-md transition cursor-pointer disabled:opacity-50"
+              >
+                {savingSettings ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                <span>Publish Changes Live</span>
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-black text-stone-900">
+                  Top Announcement Bar
+                </h2>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.showAnnouncement}
+                    onChange={(e) =>
+                      setSettings({ ...settings, showAnnouncement: e.target.checked })
+                    }
+                  />
+                  <span>Show Announcement Bar</span>
+                </label>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Badge Text
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.announcementBadge}
+                    onChange={(e) =>
+                      setSettings({ ...settings, announcementBadge: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Announcement Message
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.announcementText}
+                    onChange={(e) =>
+                      setSettings({ ...settings, announcementText: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
+              <h2 className="text-sm font-black text-stone-900">
+                Hero Banner Content
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Hero Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.heroBadge}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroBadge: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Hero CTA Button Text
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.heroCtaText}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroCtaText: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Hero Headline
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={settings.heroTitle}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroTitle: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Hero Subtitle
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={settings.heroSubtitle}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroSubtitle: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
+              <h2 className="text-sm font-black text-stone-900">
+                Contact Info &amp; Delivery Settings
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Primary Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.phonePrimary}
+                    onChange={(e) =>
+                      setSettings({ ...settings, phonePrimary: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Support Email
+                  </label>
+                  <input
+                    type="email"
+                    value={settings.email}
+                    onChange={(e) =>
+                      setSettings({ ...settings, email: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    All Display Phones (Footer &amp; Invoice)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.phonesText}
+                    onChange={(e) =>
+                      setSettings({ ...settings, phonesText: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Store Address
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.address}
+                    onChange={(e) =>
+                      setSettings({ ...settings, address: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-stone-500 block mb-1">
+                    Free Shipping Threshold (৳)
+                  </label>
+                  <input
+                    type="number"
+                    value={settings.freeShippingThreshold}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        freeShippingThreshold: Number(e.target.value) || 0,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* CUSTOMERS & INBOX TAB */}
+        {activeTab === "customers" && (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-black text-stone-900">
+                Gmail Customers &amp; Contact Inquiries
+              </h1>
+              <p className="text-xs text-stone-500">
+                View registered Google accounts and customer support messages.
+              </p>
+            </div>
+
+            {loadingPeople ? (
+              <div className="py-16 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-[#114021] mx-auto" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+                  <h2 className="text-sm font-black text-stone-900">
+                    Registered Customers ({customers.length})
+                  </h2>
+                  <div className="space-y-2.5 max-h-[500px] overflow-y-auto">
+                    {customers.map((c) => (
+                      <div
+                        key={c.id}
+                        className="p-3 rounded-xl bg-[#faf8f4] border border-stone-200/80 text-xs space-y-0.5"
+                      >
+                        <p className="font-black text-stone-900">
+                          {c.displayName || "Unnamed User"}
+                        </p>
+                        <p className="text-stone-600">{c.email}</p>
+                        {c.phone && (
+                          <p className="text-stone-500 font-mono">{c.phone}</p>
+                        )}
+                        {c.address && (
+                          <p className="text-stone-500">
+                            {c.district ? `${c.district} — ` : ""}
+                            {c.address}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+                  <h2 className="text-sm font-black text-stone-900">
+                    Support Messages ({messages.length})
+                  </h2>
+                  <div className="space-y-2.5 max-h-[500px] overflow-y-auto">
+                    {messages.map((m) => (
+                      <div
+                        key={m.id}
+                        className="p-3.5 rounded-xl bg-[#faf8f4] border border-stone-200/80 text-xs space-y-1.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-black text-stone-900">
+                              {m.subject || "Customer Inquiry"}
+                            </p>
+                            <p className="text-[11px] text-stone-500">
+                              {m.name} • {m.email} • {m.phone}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMessage(m.id)}
+                            className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            title="Delete message"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <p className="text-stone-700 leading-relaxed">{m.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Invoice Modal */}
+      {invoiceOrder && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs overflow-y-auto p-4 sm:p-8 flex items-start justify-center">
+          <div className="max-w-3xl w-full bg-[#faf8f4] rounded-3xl p-4 sm:p-6 shadow-2xl relative my-4">
+            <button
+              type="button"
+              onClick={() => setInvoiceOrder(null)}
+              className="absolute top-4 right-4 p-2 rounded-xl bg-white border border-stone-200 text-stone-600 hover:text-stone-900 print:hidden cursor-pointer"
+              aria-label="Close invoice"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <OrderInvoice
+              orderReference={invoiceOrder.orderReference}
+              createdAt={invoiceOrder.createdAt}
+              customerName={invoiceOrder.customerName}
+              customerPhone={invoiceOrder.customerPhone}
+              customerAddress={invoiceOrder.customerAddress}
+              district={invoiceOrder.district}
+              paymentMethod={invoiceOrder.paymentMethod || "Cash on Delivery"}
+              paymentStatus={invoiceOrder.paymentStatus || "Pending"}
+              subtotal={invoiceOrder.subtotal}
+              shippingFee={invoiceOrder.shippingFee || 0}
+              totalAmount={invoiceOrder.totalAmount}
+              items={invoiceOrder.items || []}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

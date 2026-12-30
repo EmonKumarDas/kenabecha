@@ -85,14 +85,25 @@ export default function HeroSlider() {
 
   useEffect(() => {
     let mounted = true;
-    fetch("/api/hero-slides")
-      .then((r) => r.json())
-      .then((data) => {
-        if (mounted && data.success && Array.isArray(data.slides) && data.slides.length > 0) {
-          setSlides(data.slides);
-        }
-      })
-      .catch(() => {});
+    import("@/lib/siteSettings").then(({ loadStorefrontSettings }) => {
+      loadStorefrontSettings().then((s) => {
+        if (!mounted) return;
+        setSlides((prev) =>
+          prev.map((sl, idx) =>
+            idx === 0
+              ? {
+                  ...sl,
+                  badge_text: s.heroBadge || sl.badge_text,
+                  title: s.heroTitle || sl.title,
+                  subtitle: s.heroSubtitle || sl.subtitle,
+                  cta_text: s.heroCtaText || sl.cta_text,
+                  cta_link: s.heroCtaLink || sl.cta_link,
+                }
+              : sl
+          )
+        );
+      });
+    });
     return () => {
       mounted = false;
     };

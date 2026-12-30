@@ -10,6 +10,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db, googleProvider } from "@/lib/firebase";
+import { isAdminEmail } from "@/lib/siteSettings";
 
 export interface UserProfile {
   uid: string;
@@ -26,6 +27,7 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  isAdmin: boolean;
   signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   saveUserProfile: (updates: Partial<UserProfile>) => Promise<void>;
@@ -152,12 +154,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user, profile]
   );
 
+  const isAdmin = Boolean(user?.emailVerified && isAdminEmail(user.email));
+
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
         loading,
+        isAdmin,
         signInWithGoogle,
         logout,
         saveUserProfile,
