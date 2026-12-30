@@ -46,7 +46,7 @@ const BANGLADESH_DISTRICTS = [
 ];
 
 export default function CheckoutPage() {
-  const { user, profile, signInWithGoogle, saveUserProfile } = useAuth();
+  const { user, profile, loading: authLoading, signInWithGoogle, saveUserProfile } = useAuth();
   const { cart, subtotal, clearCart } = useCart();
 
   const [fullName, setFullName] = useState("");
@@ -115,6 +115,11 @@ export default function CheckoutPage() {
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!user) {
+      setError("Please sign in with your Gmail account first to place an order.");
+      return;
+    }
 
     if (cart.length === 0) {
       setError("Your cart is empty. Please add products before checking out.");
@@ -352,6 +357,36 @@ export default function CheckoutPage() {
           <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
           <span className="text-stone-900 font-bold">Checkout</span>
         </div>
+
+        {!authLoading && !user ? (
+          <div className="max-w-lg mx-auto my-8 bg-white rounded-3xl p-8 sm:p-10 border border-stone-200 shadow-xl text-center space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#114021] flex items-center justify-center mx-auto">
+              <Lock className="w-7 h-7" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-black text-stone-900">
+                Sign in with Gmail to Order
+              </h1>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Your {cart.length} cart item{cart.length === 1 ? "" : "s"} ({formatBDT(subtotal)}) are safely saved. Please log in with your Google / Gmail account to confirm your order and receive your invoice.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => signInWithGoogle().catch(() => {})}
+              className="w-full py-3.5 px-6 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white font-black text-sm shadow-lg transition cursor-pointer"
+            >
+              Sign in with Gmail to Continue
+            </button>
+            <Link
+              href="/shop"
+              className="inline-block text-xs font-bold text-stone-500 hover:text-[#114021]"
+            >
+              ← Continue Browsing Products
+            </Link>
+          </div>
+        ) : (
+        <>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-stone-200">
           <div>
@@ -729,6 +764,8 @@ export default function CheckoutPage() {
             </div>
           </div>
         </form>
+        </>
+        )}
       </main>
 
       <Footer />

@@ -28,6 +28,7 @@ import { useCart } from "@/context/CartContext";
 import { getProductBySlug } from "@/lib/catalogClient";
 import {
   formatBDT,
+  getCableMeterInfo,
   getSavingsInfo,
   parseGallery,
   parseKeyFeatures,
@@ -44,6 +45,7 @@ function ProductViewContent() {
   const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
+  const [selectedMeters, setSelectedMeters] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
   const [modalProduct, setModalProduct] = useState<Product | null>(null);
 
@@ -58,6 +60,7 @@ function ProductViewContent() {
         setProduct(p);
         setRelated(rel);
         setSelectedImage(p?.image_url || "");
+        setSelectedMeters(null);
       })
       .finally(() => {
         if (!cancelled) setLoadedSlug(slug);
@@ -100,6 +103,23 @@ function ProductViewContent() {
     product.price,
     product.compare_price
   );
+  const cableInfo = getCableMeterInfo(product);
+  const activeMeters = cableInfo.isMeterCable
+    ? Math.min(cableInfo.totalMeters, Math.max(1, selectedMeters ?? cableInfo.totalMeters))
+    : 1;
+  const unitPrice =
+    cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+      ? Math.round(cableInfo.pricePerMeter * activeMeters)
+      : discountedPrice;
+  const cartItemId =
+    cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+      ? `${product.id}__${activeMeters}m`
+      : product.id;
+  const cartItemName =
+    cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+      ? `${product.name} (${activeMeters} Meter)`
+      : product.name;
+
   const gallery = parseGallery(product.gallery_urls, product.image_url);
   const keyFeatures = parseKeyFeatures(product.key_features, product.description);
 
@@ -107,11 +127,14 @@ function ProductViewContent() {
     if (isOutOfStock) return;
     addToCart(
       {
-        id: product.id,
-        name: product.name,
+        id: cartItemId,
+        name: cartItemName,
         slug: product.slug,
-        price: discountedPrice,
-        compare_price: originalPrice,
+        price: unitPrice,
+        compare_price:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? unitPrice
+            : originalPrice,
         image_url: product.image_url,
         stock: product.stock,
         sku: product.sku || undefined,
@@ -126,11 +149,14 @@ function ProductViewContent() {
     if (isOutOfStock) return;
     addToCart(
       {
-        id: product.id,
-        name: product.name,
+        id: cartItemId,
+        name: cartItemName,
         slug: product.slug,
-        price: discountedPrice,
-        compare_price: originalPrice,
+        price: unitPrice,
+        compare_price:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? unitPrice
+            : originalPrice,
         image_url: product.image_url,
         stock: product.stock,
         sku: product.sku || undefined,
@@ -282,6 +308,55 @@ function ProductViewContent() {
           </div>
 
           <div className="pt-5 border-t border-stone-200 space-y-4">
+            {cableInfo.isMeterCable && (
+              <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-black text-[#114021]">
+                      Select Cable Length (Meters)
+                    </p>
+                    <p className="text-[11px] text-stone-600">
+                      {formatBDT(cableInfo.pricePerMeter)} / meter • Full box {cableInfo.totalMeters}m ({formatBDT(discountedPrice)})
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={1}
+                      max={cableInfo.totalMeters}
+                      value={activeMeters}
+                      onChange={(e) => {
+                        const val = Math.max(
+                          1,
+                          Math.min(cableInfo.totalMeters, Number(e.target.value) || 1)
+                        );
+                        setSelectedMeters(val);
+                      }}
+                      className="w-20 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-black text-[#114021] text-center"
+                    />
+                    <span className="text-xs font-bold text-stone-600">m</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {cableInfo.presets.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setSelectedMeters(m)}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        activeMeters === m
+                          ? "bg-[#114021] text-white"
+                          : "bg-white text-stone-700 border border-stone-200 hover:border-[#114021]"
+                      }`}
+                    >
+                      {m === cableInfo.totalMeters ? `Full Box (${m}m)` : `${m}m`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center border border-stone-300 rounded-xl bg-stone-50 p-1">
                 <button
@@ -314,7 +389,7 @@ function ProductViewContent() {
                 className="flex-1 min-w-[170px] py-3.5 px-6 rounded-xl bg-[#9a4615] hover:bg-[#7f3810] disabled:bg-stone-200 disabled:text-stone-400 text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-white" />
-                <span>Buy Now ({formatBDT(discountedPrice * quantity)})</span>
+                <span>Buy Now ({formatBDT(unitPrice * quantity)})</span>
               </button>
 
               <button

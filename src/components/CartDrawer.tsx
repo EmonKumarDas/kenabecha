@@ -15,6 +15,7 @@ import {
   BadgePercent,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { formatBDT, getSavingsInfo } from "@/lib/format";
 import TechImage from "./TechImage";
 
@@ -28,6 +29,7 @@ export default function CartDrawer() {
     subtotal,
     clearCart,
   } = useCart();
+  const { user, signInWithGoogle } = useAuth();
   const router = useRouter();
 
   const [couponCode, setCouponCode] = useState("");
@@ -329,13 +331,29 @@ export default function CartDrawer() {
                 </div>
               </div>
 
-              <button
-                onClick={handleProceedToCheckout}
-                className="w-full py-3.5 px-4 bg-gradient-to-r from-[#9a4615] to-[#d95d16] hover:from-[#7f3810] hover:to-[#b84c0f] text-white font-black rounded-xl shadow-lg flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99] text-sm"
-              >
-                <span>Proceed to Checkout</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {user ? (
+                <button
+                  onClick={handleProceedToCheckout}
+                  className="w-full py-3.5 px-4 bg-gradient-to-r from-[#9a4615] to-[#d95d16] hover:from-[#7f3810] hover:to-[#b84c0f] text-white font-black rounded-xl shadow-lg flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99] text-sm"
+                >
+                  <span>Proceed to Checkout</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => signInWithGoogle().catch(() => {})}
+                    className="w-full py-3.5 px-4 bg-[#114021] hover:bg-[#9a4615] text-white font-black rounded-xl shadow-lg flex items-center justify-center gap-2 transition cursor-pointer text-sm"
+                  >
+                    <span>Sign in with Gmail to Order</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <p className="text-[11px] text-center text-stone-500">
+                    You can add items as a guest, but must log in to place an order.
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>

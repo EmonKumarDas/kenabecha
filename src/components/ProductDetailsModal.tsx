@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
-import { formatBDT, getSavingsInfo, parseKeyFeatures } from "@/lib/format";
+import { formatBDT, getCableMeterInfo, getSavingsInfo, parseKeyFeatures } from "@/lib/format";
 import TechImage from "./TechImage";
 
 interface ProductDetailsModalProps {
@@ -29,6 +29,7 @@ export default function ProductDetailsModal({
 }: ProductDetailsModalProps) {
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
+  const [selectedMeters, setSelectedMeters] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
 
   if (!product) return null;
@@ -38,17 +39,34 @@ export default function ProductDetailsModal({
     product.price,
     product.compare_price
   );
+  const cableInfo = getCableMeterInfo(product);
+  const activeMeters = cableInfo.isMeterCable
+    ? Math.min(cableInfo.totalMeters, Math.max(1, selectedMeters ?? cableInfo.totalMeters))
+    : 1;
+  const unitPrice =
+    cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+      ? Math.round(cableInfo.pricePerMeter * activeMeters)
+      : discountedPrice;
   const features = parseKeyFeatures(product.key_features, product.description);
 
   const handleAdd = () => {
     if (isOutOfStock) return;
     addToCart(
       {
-        id: product.id,
-        name: product.name,
+        id:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? `${product.id}__${activeMeters}m`
+            : product.id,
+        name:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? `${product.name} (${activeMeters} Meter)`
+            : product.name,
         slug: product.slug,
-        price: discountedPrice,
-        compare_price: originalPrice,
+        price: unitPrice,
+        compare_price:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? unitPrice
+            : originalPrice,
         image_url: product.image_url,
         stock: product.stock,
         sku: product.sku || undefined,
@@ -145,6 +163,50 @@ export default function ProductDetailsModal({
             </div>
 
             <div className="space-y-3 pt-4 border-t border-stone-100">
+              {cableInfo.isMeterCable && (
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-black text-[#114021]">
+                      Cable Length ({formatBDT(cableInfo.pricePerMeter)}/m)
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min={1}
+                        max={cableInfo.totalMeters}
+                        value={activeMeters}
+                        onChange={(e) =>
+                          setSelectedMeters(
+                            Math.max(
+                              1,
+                              Math.min(cableInfo.totalMeters, Number(e.target.value) || 1)
+                            )
+                          )
+                        }
+                        className="w-16 px-2 py-1 rounded border border-emerald-300 bg-white text-xs font-black text-center"
+                      />
+                      <span className="font-bold text-stone-600">m</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {cableInfo.presets.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setSelectedMeters(m)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                          activeMeters === m
+                            ? "bg-[#114021] text-white"
+                            : "bg-white text-stone-700 border border-stone-200"
+                        }`}
+                      >
+                        {m === cableInfo.totalMeters ? `Full (${m}m)` : `${m}m`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center gap-3">
                 <div className="flex items-center border border-stone-300 rounded-xl bg-[#faf8f4] p-1">
                   <button
@@ -190,7 +252,7 @@ export default function ProductDetailsModal({
                     <>
                       <ShoppingCart className="w-4 h-4" />
                       <span>
-                        Add to Cart ({formatBDT(discountedPrice * quantity)})
+                        Add to Cart ({formatBDT(unitPrice * quantity)})
                       </span>
                     </>
                   )}
