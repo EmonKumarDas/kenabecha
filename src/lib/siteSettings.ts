@@ -12,6 +12,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import { Product } from "./types";
 
 export const ADMIN_EMAILS = [
   "emondas457@gmail.com",
@@ -30,7 +31,16 @@ export interface ProductOverride {
   stock?: number;
   is_featured?: number;
   is_published?: number;
+  is_deleted?: number;
   name?: string;
+  description?: string;
+  brand?: string | null;
+  category_id?: string;
+  category_name?: string;
+  category_slug?: string;
+  sku?: string | null;
+  image_url?: string;
+  key_features?: string;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -162,7 +172,22 @@ export async function saveProductOverride(
       ...(typeof override.is_published === "number"
         ? { is_published: override.is_published }
         : {}),
+      ...(typeof override.is_deleted === "number"
+        ? { is_deleted: override.is_deleted }
+        : {}),
       ...(override.name ? { name: override.name } : {}),
+      ...(override.description !== undefined
+        ? { description: override.description }
+        : {}),
+      ...(override.brand !== undefined ? { brand: override.brand } : {}),
+      ...(override.category_id ? { category_id: override.category_id } : {}),
+      ...(override.category_name ? { category_name: override.category_name } : {}),
+      ...(override.category_slug ? { category_slug: override.category_slug } : {}),
+      ...(override.sku !== undefined ? { sku: override.sku } : {}),
+      ...(override.image_url ? { image_url: override.image_url } : {}),
+      ...(override.key_features !== undefined
+        ? { key_features: override.key_features }
+        : {}),
       updatedBy: adminEmail,
       updatedAt: new Date().toISOString(),
     },
@@ -172,6 +197,41 @@ export async function saveProductOverride(
 
 export async function removeProductOverride(productId: string): Promise<void> {
   await deleteDoc(doc(db, "product_overrides", productId));
+}
+
+export async function fetchAllCustomProducts(): Promise<Product[]> {
+  try {
+    const snap = await getDocs(collection(db, "custom_products"));
+    const list: Product[] = [];
+    snap.forEach((d) => {
+      const data = d.data() as Product;
+      list.push({ ...data, id: d.id });
+    });
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+export async function saveCustomProduct(
+  product: Product,
+  adminEmail: string
+): Promise<void> {
+  const now = new Date().toISOString();
+  await setDoc(
+    doc(db, "custom_products", product.id),
+    {
+      ...product,
+      updatedBy: adminEmail,
+      updated_at: now,
+      created_at: product.created_at || now,
+    },
+    { merge: true }
+  );
+}
+
+export async function deleteCustomProduct(productId: string): Promise<void> {
+  await deleteDoc(doc(db, "custom_products", productId));
 }
 
 export type AdminLogCategory = "product" | "order" | "storefront" | "inbox";

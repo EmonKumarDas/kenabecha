@@ -1,5 +1,9 @@
 import { Category, Product } from "./types";
-import { fetchAllProductOverrides, ProductOverride } from "./siteSettings";
+import {
+  fetchAllCustomProducts,
+  fetchAllProductOverrides,
+  ProductOverride,
+} from "./siteSettings";
 
 interface CompactProduct {
   id: string;
@@ -78,7 +82,10 @@ export async function loadCategories(): Promise<{
   return categoriesPromise;
 }
 
-function applyOverride(p: Product, ov?: ProductOverride): Product {
+function applyOverride(
+  p: Product,
+  ov?: ProductOverride
+): Product & { is_deleted?: number } {
   if (!ov) return p;
   return {
     ...p,
@@ -87,7 +94,16 @@ function applyOverride(p: Product, ov?: ProductOverride): Product {
     ...(typeof ov.stock === "number" ? { stock: ov.stock } : {}),
     ...(typeof ov.is_featured === "number" ? { is_featured: ov.is_featured } : {}),
     ...(typeof ov.is_published === "number" ? { is_published: ov.is_published } : {}),
+    ...(typeof ov.is_deleted === "number" ? { is_deleted: ov.is_deleted } : {}),
     ...(ov.name ? { name: ov.name } : {}),
+    ...(ov.description !== undefined ? { description: ov.description } : {}),
+    ...(ov.brand !== undefined ? { brand: ov.brand } : {}),
+    ...(ov.category_id ? { category_id: ov.category_id } : {}),
+    ...(ov.category_name ? { category_name: ov.category_name } : {}),
+    ...(ov.category_slug ? { category_slug: ov.category_slug } : {}),
+    ...(ov.sku !== undefined ? { sku: ov.sku } : {}),
+    ...(ov.image_url ? { image_url: ov.image_url } : {}),
+    ...(ov.key_features !== undefined ? { key_features: ov.key_features } : {}),
   };
 }
 
@@ -97,11 +113,13 @@ export async function loadRawCatalog(): Promise<Product[]> {
     rawCatalogPromise = Promise.all([
       fetch("/data/catalog.json").then((r) => r.json() as Promise<CompactProduct[]>),
       fetchAllProductOverrides(),
+      fetchAllCustomProducts(),
     ])
-      .then(([rows, overrides]) => {
-        cachedRawCatalog = rows.map((row) =>
-          applyOverride(expandProduct(row), overrides[row.id])
-        );
+      .then(([rows, overrides, customProducts]) => {
+        const baseProducts = rows
+          .map((row) => applyOverride(expandProduct(row), overrides[row.id]))
+          .filter((p) => p.is_deleted !== 1);
+        cachedRawCatalog = [...customProducts, ...baseProducts];
         return cachedRawCatalog;
       })
       .catch(() => []);
