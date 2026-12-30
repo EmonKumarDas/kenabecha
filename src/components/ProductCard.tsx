@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ShoppingCart, Check, Eye } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ShoppingCart, Check, Eye, Zap } from "lucide-react";
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { formatBDT, getSavingsInfo, parseKeyFeatures } from "@/lib/format";
@@ -20,7 +21,8 @@ export default function ProductCard({
   onOpenDetails,
   compact = false,
 }: ProductCardProps) {
-  const { addToCart } = useCart();
+  const { addToCart, setIsCartOpen } = useCart();
+  const router = useRouter();
   const [added, setAdded] = useState(false);
 
   const isOutOfStock = product.stock <= 0 || product.price <= 0;
@@ -48,6 +50,25 @@ export default function ProductCard({
 
     setAdded(true);
     setTimeout(() => setAdded(false), 1300);
+  };
+
+  const handleBuyNow = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isOutOfStock) return;
+
+    addToCart({
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: discountedPrice,
+      compare_price: originalPrice,
+      image_url: product.image_url,
+      stock: product.stock,
+      sku: product.sku || undefined,
+    });
+    setIsCartOpen(false);
+    router.push("/checkout");
   };
 
   const handleQuickView = (e: React.MouseEvent) => {
@@ -147,30 +168,46 @@ export default function ProductCard({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
-              isOutOfStock
-                ? "bg-stone-100 text-stone-400 cursor-not-allowed"
-                : added
-                ? "bg-[#2a7221] text-white"
-                : "bg-[#114021] hover:bg-gradient-to-r hover:from-[#9a4615] hover:to-[#d95d16] text-white shadow-2xs"
-            }`}
-          >
-            {added ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Added to Cart</span>
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="w-3.5 h-3.5" />
-                <span>Buy Now</span>
-              </>
-            )}
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isOutOfStock}
+              className={`py-2 px-2 rounded-xl text-[11px] font-black transition flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
+                isOutOfStock
+                  ? "bg-stone-100 text-stone-400 cursor-not-allowed"
+                  : "bg-gradient-to-r from-[#9a4615] to-[#d95d16] hover:from-[#7f3810] hover:to-[#b84c0f] text-white shadow-2xs"
+              }`}
+            >
+              <Zap className="w-3 h-3 fill-white shrink-0" />
+              <span>Buy Now</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              className={`py-2 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
+                isOutOfStock
+                  ? "bg-stone-100 text-stone-400 cursor-not-allowed"
+                  : added
+                  ? "bg-[#2a7221] text-white"
+                  : "bg-[#114021] hover:bg-[#2a7221] text-white shadow-2xs"
+              }`}
+            >
+              {added ? (
+                <>
+                  <Check className="w-3 h-3 shrink-0" />
+                  <span>Added</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="w-3 h-3 shrink-0" />
+                  <span>Add to Cart</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>

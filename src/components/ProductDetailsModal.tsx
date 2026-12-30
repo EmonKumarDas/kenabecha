@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   X,
   ShoppingCart,
@@ -12,6 +13,7 @@ import {
   Truck,
   ExternalLink,
   BadgePercent,
+  Zap,
 } from "lucide-react";
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
@@ -27,7 +29,8 @@ export default function ProductDetailsModal({
   product,
   onClose,
 }: ProductDetailsModalProps) {
-  const { addToCart } = useCart();
+  const { addToCart, setIsCartOpen } = useCart();
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [selectedMeters, setSelectedMeters] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
@@ -79,6 +82,35 @@ export default function ProductDetailsModal({
       setAdded(false);
       onClose();
     }, 900);
+  };
+
+  const handleBuyNow = () => {
+    if (isOutOfStock) return;
+    addToCart(
+      {
+        id:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? `${product.id}__${activeMeters}m`
+            : product.id,
+        name:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? `${product.name} (${activeMeters} Meter)`
+            : product.name,
+        slug: product.slug,
+        price: unitPrice,
+        compare_price:
+          cableInfo.isMeterCable && activeMeters < cableInfo.totalMeters
+            ? unitPrice
+            : originalPrice,
+        image_url: product.image_url,
+        stock: product.stock,
+        sku: product.sku || undefined,
+      },
+      quantity
+    );
+    setIsCartOpen(false);
+    onClose();
+    router.push("/checkout");
   };
 
   return (
@@ -233,27 +265,36 @@ export default function ProductDetailsModal({
                 </div>
 
                 <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={isOutOfStock}
+                  className="flex-1 py-3 px-4 rounded-xl font-black text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-md cursor-pointer bg-gradient-to-r from-[#9a4615] to-[#d95d16] hover:from-[#7f3810] hover:to-[#b84c0f] disabled:bg-stone-200 disabled:text-stone-400 text-white"
+                >
+                  <Zap className="w-4 h-4 fill-white" />
+                  <span>Buy Now</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleAdd}
                   disabled={isOutOfStock}
-                  className={`flex-1 py-3 px-5 rounded-xl font-black text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md cursor-pointer ${
+                  className={`flex-1 py-3 px-4 rounded-xl font-black text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-md cursor-pointer ${
                     isOutOfStock
                       ? "bg-stone-200 text-stone-400 cursor-not-allowed"
                       : added
                       ? "bg-[#2a7221] text-white"
-                      : "bg-gradient-to-r from-[#9a4615] to-[#d95d16] hover:from-[#7f3810] hover:to-[#b84c0f] text-white"
+                      : "bg-[#114021] hover:bg-[#2a7221] text-white"
                   }`}
                 >
                   {added ? (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Added to Cart!</span>
+                      <span>Added!</span>
                     </>
                   ) : (
                     <>
                       <ShoppingCart className="w-4 h-4" />
-                      <span>
-                        Add to Cart ({formatBDT(unitPrice * quantity)})
-                      </span>
+                      <span>Add to Cart</span>
                     </>
                   )}
                 </button>
