@@ -23,6 +23,8 @@ import {
   TrendingUp,
   Clock,
   Tag,
+  ScrollText,
+  RefreshCw,
 } from "lucide-react";
 import {
   collection,
@@ -43,7 +45,9 @@ import {
   smartSearchProducts,
 } from "@/lib/catalogClient";
 import {
+  AdminLogEntry,
   DEFAULT_STOREFRONT_SETTINGS,
+  fetchAdminLogs,
   fetchAllProductOverrides,
   invalidateSettingsCache,
   loadStorefrontSettings,
@@ -52,12 +56,13 @@ import {
   saveProductOverride,
   saveStorefrontSettings,
   StorefrontSettings,
+  writeAdminLog,
 } from "@/lib/siteSettings";
 import { formatBDT } from "@/lib/format";
 import TechImage from "@/components/TechImage";
 import OrderInvoice from "@/components/OrderInvoice";
 
-type AdminTab = "overview" | "products" | "orders" | "storefront" | "customers";
+type AdminTab = "overview" | "products" | "orders" | "storefront" | "customers" | "logs";
 
 interface AdminOrderRecord {
   id: string;
@@ -147,6 +152,12 @@ export default function AdminPanelPage() {
   const [messages, setMessages] = useState<AdminMessageRecord[]>([]);
   const [loadingPeople, setLoadingPeople] = useState(false);
 
+  // Activity Logs
+  const [logs, setLogs] = useState<AdminLogEntry[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [logSearch, setLogSearch] = useState("");
+  const [logCategory, setLogCategory] = useState("all");
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
@@ -198,6 +209,11 @@ export default function AdminPanelPage() {
       })
       .catch(() => {})
       .finally(() => setLoadingPeople(false));
+
+    setLoadingLogs(true);
+    fetchAdminLogs()
+      .then((list) => setLogs(list))
+      .finally(() => setLoadingLogs(false));
   }, [isAdmin]);
 
   const filteredProducts = useMemo(() => {
@@ -305,6 +321,26 @@ export default function AdminPanelPage() {
         )
       );
       showToast(`Saved live price & stock for "${p.name.slice(0, 32)}..."`);
+      const logEntry = await writeAdminLog({
+        action: "PRODUCT_PRICE_UPDATED",
+        category: "product",
+        summary: `Updated "${p.name}" (${p.sku || p.id}): Price ${formatBDT(p.price)} → ${formatBDT(parsedPrice)}, Stock ${p.stock} → ${parsedStock}`,
+        targetId: p.sku || p.id,
+        before: {
+          price: p.price,
+          compare_price: p.compare_price ?? null,
+          stock: p.stock,
+          is_published: p.is_published ?? 1,
+        },
+        after: {
+          price: parsedPrice,
+          compare_price: parsedCompare,
+          stock: parsedStock,
+          is_published: d.is_published ? 1 : 0,
+        },
+        actorEmail: user.email,
+      });
+      setLogs((prev) => [logEntry, ...prev]);
     } catch (err) {
       console.error(err);
       showToast("Failed to save product override. Check Firestore rules.");
@@ -331,6 +367,18 @@ export default function AdminPanelPage() {
         return next;
       });
       showToast("Product reset to default catalog price.");
+      if (user?.email) {
+        const logEntry = await writeAdminLog({
+          action: "PRODUCT_OVERRIDE_RESET",
+          category: "product",
+          summary: `Reset "${p.name}" (${p.sku || p.id}) back to default catalog price`,
+          targetId: p.sku || p.id,
+          before: { price: p.price, stock: p.stock },
+          after: null,
+          actorEmail: user.email,
+        });
+        setLogs((prev) => [logEntry, ...prev]);
+      }
     } catch (err) {
       console.error(err);
       showToast("Failed to reset product override.");
@@ -366,6 +414,22 @@ export default function AdminPanelPage() {
         prev.map((o) => (o.id === ord.id ? { ...o, ...payload } : o))
       );
       showToast(`Order ${ord.orderReference} updated.`);
+      if (user?.email) {
+        const logEntry = await writeAdminLog({
+          action: "ORDER_UPDATED",
+          category: "order",
+          summary: `Updated order ${ord.orderReference} (${ord.customerName})`,
+          targetId: ord.orderReference,
+          before: {
+            orderStatus: ord.orderStatus || ord.status || "Pending",
+            paymentStatus: ord.paymentStatus || "Pending",
+            courierTracking: ord.courierTracking || "",
+          },
+          after: updates,
+          actorEmail: user.email,
+        });
+        setLogs((prev) => [logEntry, ...prev]);
+      }
     } catch (err) {
       console.error(err);
       showToast("Failed to update order.");
@@ -383,6 +447,21 @@ export default function AdminPanelPage() {
       invalidateSettingsCache();
       setSettings(saved);
       showToast("Storefront settings published live to Firestore!");
+      const logEntry = await writeAdminLog({
+        action: "STOREFRONT_UPDATED",
+        category: "storefront",
+        summary: `Updated live storefront settings (announcement, hero, contact, or shipping)`,
+        targetId: "site_settings/storefront",
+        before: null,
+        after: {
+          announcementBadge: saved.announcementBadge,
+          phonePrimary: saved.phonePrimary,
+          email: saved.email,
+          freeShippingThreshold: saved.freeShippingThreshold,
+        },
+        actorEmail: user.email,
+      });
+      setLogs((prev) => [logEntry, ...prev]);
     } catch (err) {
       console.error(err);
       showToast("Failed to save storefront settings.");
@@ -393,9 +472,20 @@ export default function AdminPanelPage() {
 
   const handleDeleteMessage = async (id: string) => {
     try {
+      const targetMsg = messages.find((m) => m.id === id);
       await deleteDoc(doc(db, "contact_messages", id));
       setMessages((prev) => prev.filter((m) => m.id !== id));
       showToast("Message deleted.");
+      if (user?.email) {
+        const logEntry = await writeAdminLog({
+          action: "CONTACT_MESSAGE_DELETED",
+          category: "inbox",
+          summary: `Deleted contact message from ${targetMsg?.name || id} (${targetMsg?.subject || "Inquiry"})`,
+          targetId: id,
+          actorEmail: user.email,
+        });
+        setLogs((prev) => [logEntry, ...prev]);
+      }
     } catch {
       showToast("Failed to delete message.");
     }
@@ -506,6 +596,7 @@ export default function AdminPanelPage() {
             { id: "orders" as const, label: "Orders & Invoices", icon: ShoppingBag },
             { id: "storefront" as const, label: "Storefront Control", icon: Sliders },
             { id: "customers" as const, label: "Customers & Inbox", icon: Users },
+            { id: "logs" as const, label: "Activity Log", icon: ScrollText },
           ].map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -1300,6 +1391,128 @@ export default function AdminPanelPage() {
                     ))}
                   </div>
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ACTIVITY LOG TAB */}
+        {activeTab === "logs" && (
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-black text-stone-900">
+                  Admin Activity &amp; Audit Log
+                </h1>
+                <p className="text-xs text-stone-500">
+                  Immutable Firestore audit trail of all product price edits, order updates, storefront changes, and inbox actions.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoadingLogs(true);
+                  fetchAdminLogs()
+                    .then((list) => setLogs(list))
+                    .finally(() => setLoadingLogs(false));
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#114021] hover:bg-[#9a4615] text-white text-xs font-bold transition cursor-pointer self-start"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh Logs</span>
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={logSearch}
+                  onChange={(e) => setLogSearch(e.target.value)}
+                  placeholder="Search by product, SKU, order ref (KB-...), summary, or admin email..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs focus:bg-white focus:border-[#114021] focus:outline-none"
+                />
+              </div>
+              <select
+                value={logCategory}
+                onChange={(e) => setLogCategory(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs font-bold text-stone-800"
+              >
+                <option value="all">All Categories</option>
+                <option value="product">Products &amp; Pricing</option>
+                <option value="order">Orders &amp; Payments</option>
+                <option value="storefront">Storefront Control</option>
+                <option value="inbox">Inbox Moderation</option>
+              </select>
+            </div>
+
+            {loadingLogs ? (
+              <div className="py-16 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-[#114021] mx-auto" />
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {logs
+                  .filter((l) => {
+                    if (logCategory !== "all" && l.category !== logCategory) return false;
+                    const q = logSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      l.summary.toLowerCase().includes(q) ||
+                      l.action.toLowerCase().includes(q) ||
+                      (l.targetId || "").toLowerCase().includes(q) ||
+                      l.actorEmail.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((l) => (
+                    <div
+                      key={l.id}
+                      className="bg-white rounded-2xl border border-stone-200 p-4 text-xs space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-[#114021] border border-emerald-200">
+                            {l.action}
+                          </span>
+                          <span className="text-[11px] font-bold text-stone-500">
+                            by {l.actorEmail}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-stone-400 font-mono">
+                          {new Date(l.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+
+                      <p className="font-bold text-stone-900">{l.summary}</p>
+
+                      {(l.before || l.after) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] font-mono">
+                          {l.before && (
+                            <div className="bg-rose-50/70 border border-rose-200/70 rounded-xl px-3 py-2 text-rose-900 overflow-x-auto">
+                              <span className="font-sans font-extrabold uppercase text-[9px] text-rose-600 block mb-0.5">
+                                Before
+                              </span>
+                              {JSON.stringify(l.before)}
+                            </div>
+                          )}
+                          {l.after && (
+                            <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-xl px-3 py-2 text-emerald-900 overflow-x-auto">
+                              <span className="font-sans font-extrabold uppercase text-[9px] text-emerald-700 block mb-0.5">
+                                After
+                              </span>
+                              {JSON.stringify(l.after)}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                {logs.length === 0 && (
+                  <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
+                    No activity logs recorded yet. Any product price edit, order update, or storefront change will appear here automatically.
+                  </div>
+                )}
               </div>
             )}
           </div>

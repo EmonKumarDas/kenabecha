@@ -278,6 +278,12 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Immutable admin activity log (admin read/create; never update/delete)
+    match /admin_logs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
     // Default deny all other paths
     match /{document=**} {
       allow read, write: if false;

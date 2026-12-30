@@ -1,9 +1,13 @@
 import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
@@ -168,4 +172,60 @@ export async function saveProductOverride(
 
 export async function removeProductOverride(productId: string): Promise<void> {
   await deleteDoc(doc(db, "product_overrides", productId));
+}
+
+export type AdminLogCategory = "product" | "order" | "storefront" | "inbox";
+
+export interface AdminLogEntry {
+  id?: string;
+  action: string;
+  category: AdminLogCategory;
+  summary: string;
+  targetId?: string;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  actorEmail: string;
+  createdAt: string;
+}
+
+export async function writeAdminLog(
+  entry: Omit<AdminLogEntry, "id" | "createdAt">
+): Promise<AdminLogEntry> {
+  const createdAt = new Date().toISOString();
+  const payload = {
+    action: entry.action,
+    category: entry.category,
+    summary: entry.summary,
+    targetId: entry.targetId || "",
+    before: entry.before || null,
+    after: entry.after || null,
+    actorEmail: entry.actorEmail,
+    createdAt,
+  };
+  try {
+    const ref = await addDoc(collection(db, "admin_logs"), payload);
+    return { id: ref.id, ...payload };
+  } catch (err) {
+    console.error("Failed to write admin log:", err);
+    return { id: `local_${Date.now()}`, ...payload };
+  }
+}
+
+export async function fetchAdminLogs(maxRows = 150): Promise<AdminLogEntry[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "admin_logs"),
+        orderBy("createdAt", "desc"),
+        limit(maxRows)
+      )
+    );
+    const list: AdminLogEntry[] = [];
+    snap.forEach((d) => {
+      list.push({ id: d.id, ...(d.data() as Omit<AdminLogEntry, "id">) });
+    });
+    return list;
+  } catch {
+    return [];
+  }
 }
