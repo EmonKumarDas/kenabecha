@@ -22,7 +22,8 @@ async function fetchSerper(
   endpoint: "search" | "shopping",
   q: string,
   page: number,
-  apiKey: string
+  apiKey: string,
+  gl = "bd"
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`https://google.serper.dev/${endpoint}`, {
     method: "POST",
@@ -32,7 +33,7 @@ async function fetchSerper(
     },
     body: JSON.stringify({
       q,
-      gl: "bd",
+      gl,
       hl: "en",
       num: 10,
       page,
@@ -88,12 +89,12 @@ export const onRequestPost = async (context: {
       );
     }
 
-    // Fetch Serper /search and /shopping for page 1 and page 2 in parallel
+    // Fetch Serper /search (BD) and /shopping (US for thumbnails & global prices) for page 1 & 2 in parallel
     const [shop1, shop2, web1, web2] = await Promise.all([
-      fetchSerper("shopping", rawQuery, 1, serperKey),
-      fetchSerper("shopping", rawQuery, 2, serperKey),
-      fetchSerper("search", `${rawQuery} price in Bangladesh`, 1, serperKey),
-      fetchSerper("search", `${rawQuery} buy online`, 2, serperKey),
+      fetchSerper("shopping", rawQuery, 1, serperKey, "us"),
+      fetchSerper("shopping", rawQuery, 2, serperKey, "us"),
+      fetchSerper("search", `${rawQuery} price in Bangladesh`, 1, serperKey, "bd"),
+      fetchSerper("search", `${rawQuery} buy online`, 2, serperKey, "bd"),
     ]);
 
     const compactRaw = {
@@ -123,7 +124,7 @@ Raw Results:
 ${JSON.stringify(compactRaw)}`;
 
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
         geminiKey
       )}`,
       {
