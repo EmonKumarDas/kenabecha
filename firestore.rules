@@ -66,6 +66,31 @@ service cloud.firestore {
     //   - message: string (required, 1..2000 chars)
     //   - createdAt: timestamp or ISO-8601 string (optional)
     //
+    // Collection: ai_search_cache/{queryKey}
+    // Document ID: Normalized search query key
+    // Fields:
+    //   - query: string (required, 1..200 chars)
+    //   - products: list (required, <= 50 items)
+    //   - createdAt: timestamp or ISO-8601 string (required)
+    //
+    // Collection: custom_price_orders/{orderId}
+    // Document ID: Auto-generated order ID
+    // Fields:
+    //   - product_name: string (required, 1..300 chars)
+    //   - company_name: string (required, 1..150 chars)
+    //   - listed_price: string (required, 0..100 chars)
+    //   - offer_price: number (required, > 0, finite)
+    //   - customer_name: string (required, 1..120 chars)
+    //   - customer_phone: string (required, 5..30 chars)
+    //   - delivery_address: string (required, 1..500 chars)
+    //   - status: string (required, 'pending' on creation)
+    //   - createdAt: timestamp or ISO-8601 string (required)
+    //   - userId: string or null (optional, 1..128 chars, must match auth.uid if set)
+    //   - image_url: string or null (optional, 0..2048 chars)
+    //   - source_url: string or null (optional, 0..2048 chars)
+    //   - short_description: string or null (optional, 0..1000 chars)
+    //   - notes: string or null (optional, 0..1000 chars)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -122,6 +147,14 @@ service cloud.firestore {
 
     function isValidOptionalString(data, field, minLen, maxLen) {
       return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
         (data[field] is string &&
          data[field].size() >= minLen &&
          data[field].size() <= maxLen);
@@ -243,6 +276,63 @@ service cloud.firestore {
         (!('createdAt' in data) || isValidTimestampOrDate(data.createdAt));
     }
 
+    function isValidAiSearchCache(data) {
+      return hasOnlyAllowedFields(['query', 'products', 'createdAt']) &&
+        hasRequiredFields(['query', 'products', 'createdAt']) &&
+        data.query is string &&
+        data.query.size() >= 1 &&
+        data.query.size() <= 200 &&
+        data.products is list &&
+        data.products.size() <= 50 &&
+        isValidTimestampOrDate(data.createdAt);
+    }
+
+    function isValidCustomPriceOrder(data) {
+      return hasOnlyAllowedFields([
+          'product_name', 'company_name', 'listed_price', 'offer_price',
+          'customer_name', 'customer_phone', 'delivery_address', 'status',
+          'createdAt', 'userId', 'image_url', 'source_url',
+          'short_description', 'notes'
+        ]) &&
+        hasRequiredFields([
+          'product_name', 'company_name', 'listed_price', 'offer_price',
+          'customer_name', 'customer_phone', 'delivery_address', 'status',
+          'createdAt'
+        ]) &&
+        data.product_name is string &&
+        data.product_name.size() >= 1 &&
+        data.product_name.size() <= 300 &&
+        data.company_name is string &&
+        data.company_name.size() >= 1 &&
+        data.company_name.size() <= 150 &&
+        data.listed_price is string &&
+        data.listed_price.size() >= 0 &&
+        data.listed_price.size() <= 100 &&
+        isValidPositiveFiniteNumber(data.offer_price) &&
+        data.customer_name is string &&
+        data.customer_name.size() >= 1 &&
+        data.customer_name.size() <= 120 &&
+        data.customer_phone is string &&
+        data.customer_phone.size() >= 5 &&
+        data.customer_phone.size() <= 30 &&
+        data.delivery_address is string &&
+        data.delivery_address.size() >= 1 &&
+        data.delivery_address.size() <= 500 &&
+        data.status is string &&
+        data.status == 'pending' &&
+        isValidTimestampOrDate(data.createdAt) &&
+        (!('userId' in data) ||
+          data.userId == null ||
+          (data.userId is string &&
+           data.userId.size() >= 1 &&
+           data.userId.size() <= 128 &&
+           ((isAuthenticated() && data.userId == request.auth.uid) || isAdmin()))) &&
+        isValidOptionalNullableString(data, 'image_url', 0, 2048) &&
+        isValidOptionalNullableString(data, 'source_url', 0, 2048) &&
+        isValidOptionalNullableString(data, 'short_description', 0, 1000) &&
+        isValidOptionalNullableString(data, 'notes', 0, 1000);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -303,6 +393,20 @@ service cloud.firestore {
     match /admin_logs/{logId} {
       allow read, create: if isAdmin();
       allow update, delete: if false;
+    }
+
+    // 24-hour AI search results cache (public read/create/update to save API quota; admin delete)
+    match /ai_search_cache/{queryKey} {
+      allow read: if true;
+      allow create, update: if isValidAiSearchCache(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Reverse-bidding / custom price orders (public create; owner/admin read; admin update/delete)
+    match /custom_price_orders/{orderId} {
+      allow read: if (isAuthenticated() && 'userId' in resource.data && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isValidCustomPriceOrder(request.resource.data);
+      allow update, delete: if isAdmin();
     }
 
     // Default deny all other paths

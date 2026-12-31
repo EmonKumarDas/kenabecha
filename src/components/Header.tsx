@@ -329,6 +329,15 @@ export default function Header() {
             {/* Right Quick Actions + Google Login + Cart */}
             <div className="flex items-center gap-2 sm:gap-2.5">
               <Link
+                href="/ai-search"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-[#9a4615] to-[#d95d16] hover:from-[#114021] hover:to-[#2a7221] text-white text-xs font-black transition shadow-2xs"
+                title="AI Market Search & Custom Price"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">AI Search</span>
+              </Link>
+
+              <Link
                 href="/shop"
                 className="hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-xs font-bold text-[#114021] transition"
               >

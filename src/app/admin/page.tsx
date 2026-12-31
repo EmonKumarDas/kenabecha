@@ -28,6 +28,7 @@ import {
   Plus,
   Edit3,
   Upload,
+  Sparkles,
 } from "lucide-react";
 import {
   collection,
@@ -68,7 +69,24 @@ import { formatBDT } from "@/lib/format";
 import TechImage from "@/components/TechImage";
 import OrderInvoice from "@/components/OrderInvoice";
 
-type AdminTab = "overview" | "products" | "orders" | "storefront" | "customers" | "logs";
+type AdminTab = "overview" | "products" | "orders" | "custom-orders" | "storefront" | "customers" | "logs";
+
+interface CustomPriceOrderRecord {
+  id: string;
+  product_name: string;
+  company_name: string;
+  listed_price: string;
+  offer_price: number;
+  image_url?: string;
+  source_url?: string;
+  short_description?: string;
+  customer_name: string;
+  customer_phone: string;
+  delivery_address: string;
+  notes?: string;
+  status: string;
+  createdAt?: string;
+}
 
 interface AdminOrderRecord {
   id: string;
@@ -189,6 +207,10 @@ export default function AdminPanelPage() {
   const [messages, setMessages] = useState<AdminMessageRecord[]>([]);
   const [loadingPeople, setLoadingPeople] = useState(false);
 
+  // Custom Price Orders (AI Reverse-Bidding)
+  const [customOrders, setCustomOrders] = useState<CustomPriceOrderRecord[]>([]);
+  const [loadingCustomOrders, setLoadingCustomOrders] = useState(false);
+
   // Activity Logs
   const [logs, setLogs] = useState<AdminLogEntry[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -251,6 +273,18 @@ export default function AdminPanelPage() {
     fetchAdminLogs()
       .then((list) => setLogs(list))
       .finally(() => setLoadingLogs(false));
+
+    setLoadingCustomOrders(true);
+    getDocs(query(collection(db, "custom_price_orders"), orderBy("createdAt", "desc")))
+      .then((snap) => {
+        const list: CustomPriceOrderRecord[] = [];
+        snap.forEach((d) =>
+          list.push({ id: d.id, ...(d.data() as Omit<CustomPriceOrderRecord, "id">) })
+        );
+        setCustomOrders(list);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingCustomOrders(false));
   }, [isAdmin]);
 
   const filteredProducts = useMemo(() => {
@@ -870,6 +904,7 @@ export default function AdminPanelPage() {
             { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
             { id: "products" as const, label: "Products & Pricing", icon: Package },
             { id: "orders" as const, label: "Orders & Invoices", icon: ShoppingBag },
+            { id: "custom-orders" as const, label: "AI Custom Orders", icon: Sparkles },
             { id: "storefront" as const, label: "Storefront Control", icon: Sliders },
             { id: "customers" as const, label: "Customers & Inbox", icon: Users },
             { id: "logs" as const, label: "Activity Log", icon: ScrollText },
@@ -1826,6 +1861,127 @@ export default function AdminPanelPage() {
                     No activity logs recorded yet. Any product price edit, order update, or storefront change will appear here automatically.
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* AI CUSTOM PRICE ORDERS TAB */}
+        {activeTab === "custom-orders" && (
+          <div className="space-y-5">
+            <div>
+              <h1 className="text-2xl font-black text-stone-900">
+                AI Reverse-Bidding Custom Price Orders
+              </h1>
+              <p className="text-xs text-stone-500">
+                Incoming customer price offers submitted from AI Market Search.
+              </p>
+            </div>
+
+            {loadingCustomOrders ? (
+              <div className="py-16 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-[#114021] mx-auto" />
+              </div>
+            ) : customOrders.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
+                No custom-price orders submitted yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {customOrders.map((co) => (
+                  <div
+                    key={co.id}
+                    className="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <div className="w-14 h-14 rounded-xl bg-[#faf8f4] border border-stone-200 p-1 shrink-0">
+                        <TechImage
+                          src={co.image_url || "/images/brand-icon.png"}
+                          alt={co.product_name}
+                        />
+                      </div>
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-[#114021] border border-emerald-200">
+                            {co.company_name}
+                          </span>
+                          <span className="text-[11px] text-stone-400 font-mono">
+                            {co.createdAt ? new Date(co.createdAt).toLocaleString() : ""}
+                          </span>
+                        </div>
+                        <p className="text-sm font-black text-stone-900">
+                          {co.product_name}
+                        </p>
+                        <p className="text-xs text-stone-600">
+                          Customer: <strong>{co.customer_name}</strong> ({co.customer_phone}) — {co.delivery_address}
+                        </p>
+                        {co.notes && (
+                          <p className="text-[11px] text-stone-500 italic">
+                            Note: {co.notes}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4 shrink-0">
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold uppercase text-stone-400">
+                          Listed: {co.listed_price || "N/A"}
+                        </p>
+                        <p className="text-base font-black text-[#9a4615] price-num">
+                          Offer: {formatBDT(co.offer_price)}
+                        </p>
+                      </div>
+
+                      <select
+                        value={co.status || "pending"}
+                        onChange={async (e) => {
+                          const nextStatus = e.target.value;
+                          try {
+                            await updateDoc(doc(db, "custom_price_orders", co.id), {
+                              status: nextStatus,
+                            });
+                            setCustomOrders((prev) =>
+                              prev.map((x) =>
+                                x.id === co.id ? { ...x, status: nextStatus } : x
+                              )
+                            );
+                            showToast(`Custom order marked ${nextStatus}.`);
+                          } catch {
+                            showToast("Failed to update custom order status.");
+                          }
+                        }}
+                        className="px-3 py-2 rounded-xl border border-stone-200 bg-[#faf8f4] text-xs font-bold text-stone-800"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="negotiating">Negotiating</option>
+                        <option value="completed">Completed</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm("Delete this custom price order?")) return;
+                          try {
+                            await deleteDoc(doc(db, "custom_price_orders", co.id));
+                            setCustomOrders((prev) =>
+                              prev.filter((x) => x.id !== co.id)
+                            );
+                            showToast("Custom order deleted.");
+                          } catch {
+                            showToast("Failed to delete custom order.");
+                          }
+                        }}
+                        className="p-2 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                        title="Delete custom order"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
